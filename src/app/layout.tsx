@@ -1,6 +1,7 @@
 import { Navigation } from "@/components/Navigation";
 import { SiteFooter } from "@/kit";
 import type { Metadata } from "next";
+import { share } from "@/lib/share";
 import "../kit/kit.css";
 import "./globals.css";
 
@@ -20,29 +21,12 @@ export const metadata: Metadata = {
       follow: true,
     },
   },
-  openGraph: {
-    type: "website",
-    locale: "en_US",
+  ...share({
     url: "https://www.kadoa.com/potus",
-    siteName: "POTUS Tracker",
     title: "POTUS Tracker - Real-Time Presidential News",
     description: "Track the President's location, schedule, Truth Social posts, and White House news in real-time.",
-    images: [
-      {
-        url: "https://www.kadoa.com/potus/og-image.png",
-        width: 1200,
-        height: 630,
-        alt: "POTUS Tracker - Real-Time Presidential News",
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "POTUS Tracker - Real-Time Presidential News",
-    description: "Track the President's location, schedule, Truth Social posts, and White House news in real-time.",
-    images: ["https://www.kadoa.com/potus/og-image.png"],
-    creator: "@kadoa",
-  },
+    image: "home",
+  }),
   alternates: {
     canonical: "https://www.kadoa.com/potus",
   },

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { INSIGHTS } from "@/lib/insights";
+import { share } from "@/lib/share";
 
 const URL = "https://www.kadoa.com/potus/insights";
 const TITLE = "Insights | POTUS Tracker";
@@ -10,8 +11,7 @@ export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: URL },
-  openGraph: { url: URL, title: TITLE, description: DESCRIPTION },
-  twitter: { title: TITLE, description: DESCRIPTION },
+  ...share({ url: URL, title: TITLE, description: DESCRIPTION, image: "insights" }),
 };
 
 // The index of insight pages, one card each, in the layout of the Congress Trading Monitor and Energy Price Monitor.

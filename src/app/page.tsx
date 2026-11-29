@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Today } from "@/components/Today";
+import { share } from "@/lib/share";
 import { cleanEventTitle, eventTimeLabel, isUpcoming } from "@/lib/schedule";
 
 // The "Today" dashboard is the front door: one page answering "where is the
@@ -18,6 +19,12 @@ export const metadata: Metadata = {
   description:
     "Where is President Trump right now, what is on his schedule today, and what has he just said? Live location, public schedule, and Truth Social posts scored by relevance, updated in real time.",
   alternates: { canonical: "https://www.kadoa.com/potus" },
+  ...share({
+    url: "https://www.kadoa.com/potus",
+    title: "Where is the President Today? Live Location & Schedule",
+    description: "Where President Trump is right now, his public schedule today, and his latest Truth Social posts, updated in real time.",
+    image: "home",
+  }),
 };
 
 export const dynamic = "force-dynamic";

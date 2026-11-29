@@ -3,6 +3,7 @@ import { CsvDownload } from "@/components/CsvDownload";
 import { MonthlyTrades, TopStocks } from "@/components/TradeCharts";
 import { ChartCard, DataTable, SectionHeading } from "@/kit";
 import { insightBySlug } from "@/lib/insights";
+import { share } from "@/lib/share";
 import data from "@/data/trump-trades.json";
 
 // A static analysis, rebuilt by hand from the disclosures: Trump's trades against Congress, and the stocks his accounts
@@ -16,15 +17,12 @@ const OGE = "https://www.oge.gov/Web/OGE.nsf/Officials%20Individual%20Disclosure
 const HOUSE = "https://disclosures-clerk.house.gov/FinancialDisclosure";
 const SENATE = "https://efdsearch.senate.gov/search/";
 
-// Made by scripts/og-insights.mjs (npm run og) and committed, since Vercel builds have no Chrome.
-const OG_IMAGE = { url: "https://www.kadoa.com/potus/og/trump-trades.png", width: 1200, height: 630 };
 
 export const metadata: Metadata = {
   title: insight.seoTitle,
   description: insight.seoDescription,
   alternates: { canonical: CANONICAL },
-  openGraph: { url: URL, title: insight.seoTitle, description: insight.seoDescription, images: [OG_IMAGE] },
-  twitter: { card: "summary_large_image", title: insight.seoTitle, description: insight.seoDescription, images: [OG_IMAGE.url] },
+  ...share({ url: URL, title: insight.seoTitle, description: insight.seoDescription, image: "trump-trades" }),
 };
 
 type Month = { month: string; trump: number; congress: number };

@@ -4,6 +4,7 @@ import { Feed } from "@/components/Feed";
 import { Schedule } from "@/components/Schedule";
 import { TruthSocial } from "@/components/TruthSocial";
 import { cleanEventTitle } from "@/lib/schedule";
+import { share } from "@/lib/share";
 
 const tabs = {
   whitehouse: {
@@ -67,8 +68,7 @@ export async function generateMetadata({ params }: { params: Promise<{ tab: stri
     title,
     description: tab.description,
     alternates: { canonical: url },
-    openGraph: { url, title, description: tab.description },
-    twitter: { title, description: tab.description },
+    ...share({ url, title, description: tab.description, image: key }),
   };
 }
 

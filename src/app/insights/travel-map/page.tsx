@@ -3,6 +3,7 @@ import { CsvDownload } from "@/components/CsvDownload";
 import { TravelGlobe } from "@/components/TravelGlobe";
 import { ChartCard, DataTable, SectionHeading } from "@/kit";
 import { insightBySlug } from "@/lib/insights";
+import { share } from "@/lib/share";
 import { NightsGrid } from "@/components/NightsGrid";
 import { CATEGORIES, km, nightsByCategory, placeHistory } from "@/lib/travel";
 import { COLORS } from "@/lib/travelColors";
@@ -15,15 +16,12 @@ const insight = insightBySlug("travel-map")!;
 const URL = "https://www.kadoa.com/potus/insights/travel-map";
 const FACTBASE = "https://rollcall.com/factbase/trump/topic/calendar/";
 
-// Made by scripts/og-insights.mjs (npm run og) and committed, since Vercel builds have no Chrome.
-const OG_IMAGE = { url: "https://www.kadoa.com/potus/og/travel-map.png", width: 1200, height: 630 };
 
 export const metadata: Metadata = {
   title: insight.seoTitle,
   description: insight.seoDescription,
   alternates: { canonical: URL },
-  openGraph: { url: URL, title: insight.seoTitle, description: insight.seoDescription, images: [OG_IMAGE] },
-  twitter: { card: "summary_large_image", title: insight.seoTitle, description: insight.seoDescription, images: [OG_IMAGE.url] },
+  ...share({ url: URL, title: insight.seoTitle, description: insight.seoDescription, image: "travel-map" }),
 };
 
 const day = (date: string) =>

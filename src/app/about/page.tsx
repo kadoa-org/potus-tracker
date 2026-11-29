@@ -1,11 +1,18 @@
 import type { Metadata } from "next";
 import { AboutPage as KitAboutPage } from "@/kit";
+import { share } from "@/lib/share";
 
 export const metadata: Metadata = {
   title: "About the Data | POTUS Tracker",
   description:
     "A live view of the presidency: White House actions, Truth Social posts scored by impact, and the president's public schedule. Collected with Kadoa, open source on GitHub.",
   alternates: { canonical: "https://www.kadoa.com/potus/about" },
+  ...share({
+    url: "https://www.kadoa.com/potus/about",
+    title: "About the Data | POTUS Tracker",
+    description: "White House actions, Truth Social posts scored by impact, and the president's public schedule, collected with Kadoa.",
+    image: "home",
+  }),
 };
 
 const REPO = "https://github.com/kadoa-org/potus-tracker";

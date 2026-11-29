@@ -11,7 +11,7 @@
     "lint": "next lint",
     "debug": "cross-env NODE_OPTIONS='--inspect' next dev --turbo",
     "kit:sync": "for f in kit.css index.jsx; do curl -fsS https://raw.githubusercontent.com/kadoa-org/congress-trading-monitor/main/src/kit/$f -o src/kit/$f; done",
-    "og": "bun scripts/og-insights.mjs"
+    "og": "bun scripts/og-insights.mjs && bun scripts/og-pages.mjs"
   },
   "dependencies": {
     "@base-ui-components/react": "^1.0.0-alpha.8",
