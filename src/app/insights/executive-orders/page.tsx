@@ -27,6 +27,9 @@ type Term = { name: string; start: string; end: string; days: number[] };
 type Month = { month: string; count: number };
 type President = { name: string; party: string; orders: number; years: number };
 
+const MULTIPLE: Record<number, string> = { 2: "twice", 3: "three times", 4: "four times" };
+const monthName = (m: string) =>
+  new Date(`${m}-01`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
 const date = (iso: string) =>
   new Date(iso).toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
@@ -34,8 +37,6 @@ export default function ExecutiveOrdersPage() {
   const terms = data.terms as Term[];
   const months = data.months as Month[];
   const current = terms.at(-1)!;
-  const first = terms.find((t) => t.name === "Trump, 1st term")!;
-  const biden = terms.find((t) => t.name === "Biden")!;
   const now = current.days.length;
   const nowDay = Math.round((Date.parse(data.latest) - Date.parse(current.start)) / 86_400_000);
   const monthsIn = Math.round(nowDay / 30.44);
@@ -43,8 +44,10 @@ export default function ExecutiveOrdersPage() {
   const first100 = current.days.filter((d) => d < 100).length;
   const since = now - firstYear;
   const sinceMonths = Math.max(1, monthsIn - 12);
-  const perMonth = (t: Term) => (t.days.length / 48).toFixed(1);
-  const finished = terms.slice(0, -1);
+  // The lede's comparison: every earlier term at the same day in office.
+  const sameDay = (t: Term) => t.days.filter((d) => d <= nowDay).length;
+  const runnerUp = terms.slice(0, -1).reduce((a, b) => (sameDay(b) > sameDay(a) ? b : a));
+  const nextBest = sameDay(runnerUp);
   // The whole history, from the American Presidency Project.
   const presidents = history.presidents as President[];
   const perYear = (p: President) => (p.years ? p.orders / p.years : 0);
@@ -63,8 +66,8 @@ export default function ExecutiveOrdersPage() {
       <div className="title-block">
         <h1 className="dk-h1">{insight.title}</h1>
         <p className="lede">
-          Trump has signed {now} executive orders since he returned to office in January 2025, counted to {date(data.latest)}. In
-          four full years, his first term had {first.days.length} and Biden&apos;s {biden.days.length}.
+          That is almost {MULTIPLE[Math.round(now / nextBest)]} as many as any president since 1997 at the same point in office:{" "}
+          {runnerUp.name} had signed {nextBest}. Counted to {date(data.latest)}.
         </p>
       </div>
 
@@ -72,7 +75,7 @@ export default function ExecutiveOrdersPage() {
         <ChartCard
           id="by-term"
           title={`${now} orders in ${monthsIn} months, more than any four-year term since 1997`}
-          description={`Executive orders signed since inauguration, each term since Clinton's second. The most in a finished term: ${Math.max(...finished.map((t) => t.days.length))}.`}
+          description="Executive orders signed since inauguration, each term since Clinton's second."
           date={`1997 to ${date(data.latest)}`}
           tabs={[
             { label: "Chart", content: <OrdersByTerm terms={terms} latest={data.latest} /> },
@@ -111,8 +114,8 @@ export default function ExecutiveOrdersPage() {
         <ChartCard
           id="by-month"
           title="Executive orders per month in his second term"
-          description={`${first100} in his first 100 days and ${firstYear} in his first year. ${since} in the ${sinceMonths} months since, about ${(since / sinceMonths).toFixed(0)} a month, against ${perMonth(first)} in his first term and ${perMonth(biden)} under Biden. The latest month is faded: orders reach the Register a few days after signing.`}
-          date={`January 2025 to ${monthLabel(months.at(-1)!.month)}`}
+          description={`${first100} in his first 100 days and ${firstYear} in his first year, then about ${(since / sinceMonths).toFixed(0)} a month.`}
+          date={`January 2025 to ${monthName(months.at(-1)!.month)}`}
           tabs={[
             { label: "Chart", content: <OrdersByMonth months={months} /> },
             {
@@ -149,7 +152,7 @@ export default function ExecutiveOrdersPage() {
         <ChartCard
           id="by-president"
           title="Executive orders by president since Washington"
-          description={`${presidentLabel(most.name)} signed the most: ${most.orders.toLocaleString("en-US")} in ${Math.round(most.years)} years. At ${Math.round(perYear(now2))} a year so far, Trump's second term is the fastest pace since ${presidentLabel(faster.at(-1)!.name).split(" ").at(-1)}, whose was ${Math.round(perYear(faster.at(-1)!))}. Counts before 1900 are incomplete: early orders were not numbered or kept centrally.`}
+          description={`${presidentLabel(most.name)} signed the most: ${most.orders.toLocaleString("en-US")} in ${Math.round(most.years)} years. Trump's second term, at ${Math.round(perYear(now2))} a year so far, is the fastest since ${presidentLabel(faster.at(-1)!.name).split(" ").at(-1)}.`}
           date={`George Washington to ${history.through}`}
           tabs={[
             { label: "Total", content: <PresidentOrders presidents={presidents} /> },
@@ -190,7 +193,7 @@ export default function ExecutiveOrdersPage() {
         <ChartCard
           id="all-orders"
           title="Every executive order since 1997"
-          description="Pick a term or search by title or order number. Each title links to the order's official text in the Federal Register."
+          description="Each title links to the order's official text in the Federal Register."
           date={`To ${date(data.latest)}`}
         >
           <ExecutiveOrderExplorer orders={list} terms={terms} />
@@ -201,23 +204,14 @@ export default function ExecutiveOrdersPage() {
         <SectionHeading title="About the data" />
         <ul>
           <li>
-            Every executive order in the <a className="dk-link" href={REGISTER}>Federal Register</a>, by the date it was signed and counted
-            from inauguration day. Each order number counts once: the Register sometimes republishes an order as a correction.
+            Sources: the <a className="dk-link" href={REGISTER}>Federal Register</a> for every order since 1997, and the{" "}
+            <a className="dk-link" href={APP}>American Presidency Project</a> for every president since Washington.
           </li>
-          <li>
-            The Register&apos;s online records start in 1994, so the comparison starts with Clinton&apos;s second term. Earlier counts from the{" "}
-            <a className="dk-link" href={APP}>American Presidency Project</a>: about 200 in Clinton&apos;s first term, 381 in Reagan&apos;s two
-            terms and 320 in Carter&apos;s one.
-          </li>
-          <li>
-            The history since Washington is the <a className="dk-link" href={history.source}>American Presidency Project</a>&apos;s count, with its years in
-            office for the per-year figures. Its counts since 1997 match the Federal Register&apos;s.
-          </li>
-          <li>
-            A count is not a measure of impact. Many orders amend or revoke earlier ones, and presidents also act through memoranda and
-            proclamations, tariffs among them, which are not counted here.
-          </li>
-          <li>Orders signed in the last few days may be missing: the Register publishes them a few days after signing.</li>
+          <li>Orders are counted by the date they were signed, from inauguration day, each order number once.</li>
+          <li>The Register&apos;s online records start in 1994, so the term comparison starts with Clinton&apos;s second term.</li>
+          <li>Counts before 1900 are incomplete, as early orders were not numbered or kept centrally.</li>
+          <li>A count is not a measure of impact: many orders amend earlier ones, and memoranda and proclamations are not counted.</li>
+          <li>Orders reach the Register a few days after signing, so the latest month is incomplete.</li>
         </ul>
       </section>
     </main>

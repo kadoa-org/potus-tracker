@@ -66,7 +66,7 @@
 /* Several filters for one list or chart: equal columns in a grey panel as wide as what they filter, each select
    filling its column, stacked on phones. */
 .dk-filter-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px 20px; max-width: 720px; margin: 0 0 40px; padding: 20px 25px; background: var(--dk-gov-grey); box-sizing: border-box; }
-.dk-filter-bar .dk-filter { margin: 0; }
+.dk-filter-bar .dk-filter { margin: 0; min-width: 0; }
 .dk-filter-bar .dk-filter__label { font-weight: 700; }
 .dk-filter-bar .dk-filter__select { width: 100%; min-width: 0; }
 @media (max-width: 640px) { .dk-filter-bar { grid-template-columns: 1fr; padding: 15px; margin-bottom: 25px; } }
@@ -96,3 +96,12 @@
 @media (hover: hover) { .dk-card__link { opacity: 0; transition: opacity .15s; } .dk-card:hover .dk-card__link, .dk-card__link:focus-visible { opacity: 1; } }
 .dk-card .dk-heading__title[id] { scroll-margin-top: 24px; }
 .dk-heading__right > .dk-card__link:first-child { margin-left: 0; }
+/* From the upstream kit: the search box beside a select in a filter bar, and a select with its label on the same
+   line, such as "Sort by" above a list. */
+.dk-filter__input { width: 100%; height: 40px; padding: 5px 8px; border: 2px solid var(--dk-gov-text); border-radius: 0; background: #fff; font: inherit; font-size: 19px; color: var(--dk-gov-text); box-sizing: border-box; -webkit-appearance: none; appearance: none; }
+.dk-filter__input::placeholder { color: var(--dk-gov-secondary); opacity: 1; }
+.dk-filter__input:focus { outline: 3px solid #fd0; outline-offset: 0; box-shadow: inset 0 0 0 2px; }
+.dk-filter--inline { display: flex; align-items: center; gap: 10px; margin: 0; }
+.dk-filter--inline .dk-filter__label { margin: 0; white-space: nowrap; }
+/* "Copy link" is one line of 16px text: pad its tap area to 44px on touch screens without moving the layout. */
+@media (hover: none) { .dk-card__link { display: inline-block; padding: 12px 0; margin-top: -12px; margin-bottom: -12px; } }

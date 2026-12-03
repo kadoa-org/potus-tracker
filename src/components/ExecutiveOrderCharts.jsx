@@ -60,7 +60,7 @@ function Steps({ terms, latest, W, H, ends = false }) {
   // end labels for finished terms, pushed apart so none overlap
   const labels = [...others, first].map((t) => ({ t, at: y(t.days.length) + 5 })).sort((a, b) => a.at - b.at);
   for (let i = 1; i < labels.length; i++) labels[i].at = Math.max(labels[i].at, labels[i - 1].at + 18);
-  const years = ends ? [[0, "Inauguration"], [365, "1 year"], [730, "2 years"], [1096, "3 years"], [TERM_DAYS, "4 years"]] : [[0, "0"], [730, "2 years"], [TERM_DAYS, "4 years"]];
+  const years = ends ? [[0, "Inauguration"], [365, "1 year"], [730, "2 years"], [1096, "3 years"], [TERM_DAYS, "4 years"]] : [[0, "Inauguration"], [730, "2 years"], [TERM_DAYS, "4 years"]];
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label="Executive orders signed by day in office, each term since 1997">
       {[0, 100, 200, 300].map((v) => (
@@ -143,25 +143,28 @@ function MonthBars({ months, W, H, every }) {
   );
 }
 
-// Readers know presidents by short names; the American Presidency Project's two-term rows get the term instead.
+// Readers know presidents by short names; the American Presidency Project's two-term rows get the term instead. Kept
+// to about 20 characters so a name fits the label column on a phone.
 export const presidentLabel = (name) =>
   name
-    .replace(/^Donald J\. Trump - I$/, "Donald Trump, 1st term")
-    .replace(/^Donald J\. Trump - II$/, "Donald Trump, 2nd term")
-    .replace(/^Grover Cleveland - I$/, "Grover Cleveland, 1st term")
-    .replace(/^Grover Cleveland - II$/, "Grover Cleveland, 2nd term")
+    .replace(/^Donald J\. Trump - I$/, "Donald Trump (1st)")
+    .replace(/^Donald J\. Trump - II$/, "Donald Trump (2nd)")
+    .replace(/^Grover Cleveland - I$/, "Grover Cleveland (1st)")
+    .replace(/^Grover Cleveland - II$/, "Grover Cleveland (2nd)")
     .replace(/, Jr\.$/, "")
     .replace(/^William J\. Clinton$/, "Bill Clinton")
     .replace(/^George Bush$/, "George H. W. Bush")
-    .replace(/^Martin van Buren$/, "Martin Van Buren");
+    .replace(/^Martin van Buren$/, "Martin Van Buren")
+    .replace(/^William Henry Harrison$/, "William H. Harrison")
+    .replace(/^Dwight D\. Eisenhower$/, "Dwight Eisenhower");
 
-// Every president since Washington as one bar, most first or in order of office: total orders, or orders per year in office (which
-// evens out terms of different length). Trump's terms are coloured, the rest grey.
-export function OrdersByPresident({ presidents: all, perYear = false, sort = "most" }) {
+// Every president since Washington as one bar: total orders, or orders per year in office (which evens out terms of
+// different length). "most" sorts by the measure shown, "recent" by order of office, newest first. Trump's terms are
+// coloured, the rest grey.
+export function OrdersByPresident({ presidents: all, perYear = false, sort = "most", limit = all.length }) {
   const value = (p) => (perYear ? (p.years ? p.orders / p.years : 0) : p.orders);
-  // "most": the measure shown, highest first; "office": the order the source lists them in, Washington first.
-  const presidents = sort === "most" ? [...all].sort((a, b) => value(b) - value(a)) : all;
-  const max = Math.max(...presidents.map(value));
+  const max = Math.max(...all.map(value));
+  const presidents = (sort === "most" ? [...all].sort((a, b) => value(b) - value(a)) : [...all].reverse()).slice(0, limit);
   const fmt = (v) => (perYear ? (v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString("en-US")) : v.toLocaleString("en-US"));
   const colour = (p) => (p.name === "Donald J. Trump - II" ? C.now : p.name === "Donald J. Trump - I" ? C.first : C.other);
   return (
@@ -170,7 +173,7 @@ export function OrdersByPresident({ presidents: all, perYear = false, sort = "mo
         {presidents.map((p) => {
           const v = value(p), hl = colour(p) !== C.other;
           return (
-            <div key={p.name} className="grid grid-cols-[130px_minmax(0,1fr)] items-center gap-3 sm:grid-cols-[210px_minmax(0,1fr)]">
+            <div key={p.name} className="grid grid-cols-[150px_minmax(0,1fr)] items-center gap-2 sm:grid-cols-[210px_minmax(0,1fr)] sm:gap-3">
               <div className={`truncate text-right text-[14px] sm:text-[15px] ${hl ? "font-bold" : ""}`} title={presidentLabel(p.name)}>
                 {presidentLabel(p.name)}
               </div>
