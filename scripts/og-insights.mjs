@@ -7,6 +7,7 @@ import { INSIGHTS } from '../src/lib/insights.js';
 import { nightsByCategory } from '../src/lib/travel.js';
 import { loadTravel } from '../src/lib/travelData.js';
 import trades from '../src/data/trump-trades.json' with { type: 'json' };
+import orders from '../src/data/executive-orders.json' with { type: 'json' };
 
 const out = (slug) => join(resolve(import.meta.dirname, '..'), 'public/og', `${slug}.png`);
 const title = (slug) => INSIGHTS.find((i) => i.slug === slug).title;
@@ -22,6 +23,20 @@ images.push({
   figures: [
     { value: fmt(t.trump), label: `Trump's ${t.accounts} accounts`, colour: TRUMP },
     { value: fmt(t.congress), label: `${t.members} members of Congress`, colour: CONGRESS },
+  ],
+});
+
+// ExecutiveOrderCharts.jsx colours: second term vermilion, first term blue.
+const NOW = '#D55E00';
+const terms = orders.terms;
+const term = (name) => terms.find((x) => x.name === name).days.length;
+images.push({
+  out: out('executive-orders'), title: title('executive-orders'), source: 'Federal Register',
+  key: `Executive orders signed, counted to ${new Date(orders.latest).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}.`,
+  figures: [
+    { value: fmt(term('Trump, 2nd term')), label: 'Trump, second term so far', colour: NOW },
+    { value: fmt(term('Trump, 1st term')), label: 'Trump, first term', colour: TRUMP },
+    { value: fmt(term('Biden')), label: 'Biden, full term' },
   ],
 });
 

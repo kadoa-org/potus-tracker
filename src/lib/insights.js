@@ -2,6 +2,15 @@
 // each page sets its own title and description so a link shares well.
 export const INSIGHTS = [
   {
+    slug: "executive-orders",
+    title: "Trump has signed more executive orders than any recent president did in four years",
+    summary: "293 orders in 22 months of his second term, against 220 in his first and 162 under Biden. Most came in his first year back.",
+    seoTitle: "How Many Executive Orders Has Trump Signed? Second Term vs Past Presidents",
+    seoDescription: "Trump signed 293 executive orders in the first 22 months of his second term, more than any president in a full four-year term since 1997, by Federal Register data. 229 came in his first year back.",
+    // The banner under the navigation on every other page, until the date given.
+    announce: { text: "Trump's 293 executive orders top any recent full term", until: "2027-01-31" },
+  },
+  {
     slug: "trump-trades",
     title: "Trump's accounts made more trades than all of Congress combined",
     summary: "31,877 disclosed trades since January 2025, against 20,973 by all of Congress, spread across hundreds of stocks.",

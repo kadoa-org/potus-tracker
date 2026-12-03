@@ -1,0 +1,157 @@
+import type { Metadata } from "next";
+import { CsvDownload } from "@/components/CsvDownload";
+import { monthLabel, OrdersByMonth, OrdersByTerm } from "@/components/ExecutiveOrderCharts";
+import { ChartCard, DataTable, SectionHeading } from "@/kit";
+import { insightBySlug } from "@/lib/insights";
+import { share } from "@/lib/share";
+import data from "@/data/executive-orders.json";
+
+// A static analysis of the Federal Register's executive orders, rebuilt by hand with `npm run data:executive-orders`.
+const insight = insightBySlug("executive-orders")!;
+const URL = "https://www.kadoa.com/potus/insights/executive-orders";
+const REGISTER = "https://www.federalregister.gov/presidential-documents/executive-orders";
+const APP = "https://www.presidency.ucsb.edu/statistics/data/executive-orders";
+
+export const metadata: Metadata = {
+  title: insight.seoTitle,
+  description: insight.seoDescription,
+  alternates: { canonical: URL },
+  ...share({ url: URL, title: insight.seoTitle, description: insight.seoDescription, image: "executive-orders" }),
+};
+
+type Term = { name: string; start: string; end: string; days: number[] };
+type Month = { month: string; count: number };
+
+const date = (iso: string) =>
+  new Date(iso).toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+export default function ExecutiveOrdersPage() {
+  const terms = data.terms as Term[];
+  const months = data.months as Month[];
+  const current = terms.at(-1)!;
+  const first = terms.find((t) => t.name === "Trump, 1st term")!;
+  const biden = terms.find((t) => t.name === "Biden")!;
+  const now = current.days.length;
+  const nowDay = Math.round((Date.parse(data.latest) - Date.parse(current.start)) / 86_400_000);
+  const monthsIn = Math.round(nowDay / 30.44);
+  const firstYear = current.days.filter((d) => d < 365).length;
+  const first100 = current.days.filter((d) => d < 100).length;
+  const since = now - firstYear;
+  const sinceMonths = Math.max(1, monthsIn - 12);
+  const perMonth = (t: Term) => (t.days.length / 48).toFixed(1);
+  const finished = terms.slice(0, -1);
+  const rows = terms.map((t) => ({
+    name: t.name,
+    sameDay: t.days.filter((d) => d <= nowDay).length,
+    total: t === current ? null : t.days.length,
+  }));
+
+  return (
+    <main>
+      <div className="title-block">
+        <h1 className="dk-h1">{insight.title}</h1>
+        <p className="lede">
+          Trump has signed {now} executive orders since he returned to office in January 2025, counted to {date(data.latest)}. In
+          four full years, his first term had {first.days.length} and Biden&apos;s {biden.days.length}.
+        </p>
+      </div>
+
+      <div className="nights-card">
+        <ChartCard
+          id="terms-title"
+          title={`${now} orders in ${monthsIn} months, more than any four-year term since 1997`}
+          description={`Executive orders signed since inauguration, each term since Clinton's second. The most in a finished term: ${Math.max(...finished.map((t) => t.days.length))}.`}
+          date={`1997 to ${date(data.latest)}`}
+          tabs={[
+            { label: "Chart", content: <OrdersByTerm terms={terms} latest={data.latest} /> },
+            {
+              label: "Tabular data",
+              short: "Tabular",
+              scroll: true,
+              content: (
+                <DataTable
+                  rows={rows}
+                  rowKey={(r: (typeof rows)[number]) => r.name}
+                  columns={[
+                    { key: "name", header: "Term", render: (r: (typeof rows)[number]) => r.name },
+                    { key: "sameDay", header: `By day ${nowDay} in office`, align: "right", render: (r: (typeof rows)[number]) => r.sameDay },
+                    { key: "total", header: "Full term", align: "right", render: (r: (typeof rows)[number]) => r.total ?? "in office" },
+                  ]}
+                />
+              ),
+            },
+            {
+              label: "Download",
+              content: (
+                <CsvDownload
+                  intro="Executive orders per term as a CSV: the count at the same point in office and the full-term total."
+                  file="executive-orders-by-term.csv"
+                  header={["term", `by_day_${nowDay}`, "full_term"]}
+                  rows={rows.map((r) => [r.name, r.sameDay, r.total ?? ""])}
+                />
+              ),
+            },
+          ]}
+        />
+      </div>
+
+      <div className="nights-card">
+        <ChartCard
+          id="months-title"
+          title="Executive orders per month in his second term"
+          description={`${first100} in his first 100 days and ${firstYear} in his first year. ${since} in the ${sinceMonths} months since, about ${(since / sinceMonths).toFixed(0)} a month, against ${perMonth(first)} in his first term and ${perMonth(biden)} under Biden. The latest month is faded: orders reach the Register a few days after signing.`}
+          date={`January 2025 to ${monthLabel(months.at(-1)!.month)}`}
+          tabs={[
+            { label: "Chart", content: <OrdersByMonth months={months} /> },
+            {
+              label: "Tabular data",
+              short: "Tabular",
+              scroll: true,
+              content: (
+                <DataTable
+                  rows={months}
+                  rowKey={(m: Month) => m.month}
+                  columns={[
+                    { key: "month", header: "Month", render: (m: Month) => monthLabel(m.month) },
+                    { key: "count", header: "Executive orders", align: "right", render: (m: Month) => m.count },
+                  ]}
+                />
+              ),
+            },
+            {
+              label: "Download",
+              content: (
+                <CsvDownload
+                  intro="Executive orders signed per month in Trump's second term as a CSV."
+                  file="trump-executive-orders-by-month.csv"
+                  header={["month", "executive_orders"]}
+                  rows={months.map((m) => [m.month, m.count])}
+                />
+              ),
+            },
+          ]}
+        />
+      </div>
+
+      <section className="insight-notes">
+        <SectionHeading title="About the data" />
+        <ul>
+          <li>
+            Every executive order in the <a className="dk-link" href={REGISTER}>Federal Register</a>, by the date it was signed and counted
+            from inauguration day. Each order number counts once: the Register sometimes republishes an order as a correction.
+          </li>
+          <li>
+            The Register&apos;s online records start in 1994, so the comparison starts with Clinton&apos;s second term. Earlier counts from the{" "}
+            <a className="dk-link" href={APP}>American Presidency Project</a>: about 200 in Clinton&apos;s first term, 381 in Reagan&apos;s two
+            terms and 320 in Carter&apos;s one.
+          </li>
+          <li>
+            A count is not a measure of impact. Many orders amend or revoke earlier ones, and presidents also act through memoranda and
+            proclamations, tariffs among them, which are not counted here.
+          </li>
+          <li>Orders signed in the last few days may be missing: the Register publishes them a few days after signing.</li>
+        </ul>
+      </section>
+    </main>
+  );
+}

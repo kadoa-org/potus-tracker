@@ -3,7 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AlertModal } from "@/components/AlertModal";
-import { GitHubButton, NavBar, SiteHeader } from "@/kit";
+import { GitHubButton, NavBar, PhaseBanner, SiteHeader } from "@/kit";
+import { INSIGHTS } from "@/lib/insights";
+
+// The newest insight with a banner message, announced under the navigation on every other page until its date.
+const ANNOUNCE = INSIGHTS.find((i) => i.announce);
 
 const navItems = [
   { href: "/", label: "Today" },
@@ -53,6 +57,14 @@ export function Navigation() {
         collapse
         items={navItems.map((it) => ({ href: it.href, label: it.label, end: it.end, active: isActive(it.href, "section" in it) }))}
       />
+      {/* w-full: the layout is a flex column, where the banner's centred container would shrink to its text (see layout.tsx) */}
+      {ANNOUNCE && pathname !== `/insights/${ANNOUNCE.slug}` && new Date().toISOString().slice(0, 10) <= ANNOUNCE.announce.until && (
+        <div className="w-full">
+          <PhaseBanner tag="New" label="Insight:" href={`/insights/${ANNOUNCE.slug}`} LinkComponent={NavLink}>
+            {ANNOUNCE.announce.text}
+          </PhaseBanner>
+        </div>
+      )}
     </>
   );
 }
