@@ -120,10 +120,39 @@ export function Tabs({ tabs, initial = 0 }) {
 }
 
 // A grey card with a heading and either tabs or plain content in a white panel.
+// The link to one card: the page's address with the card's id as its fragment, copied on click, so a chart can be
+// shared on its own (Reddit replies, newsletters). The address bar takes the fragment too. Without clipboard access
+// (an insecure context or a refused permission) the link still works as a plain anchor. As on the company tracker.
+function CardLink({ id }) {
+  const [copied, setCopied] = useState(false);
+  const onClick = (e) => {
+    const url = `${window.location.origin}${window.location.pathname}#${id}`;
+    if (!navigator.clipboard) return;
+    e.preventDefault();
+    window.history.replaceState(window.history.state, "", `#${id}`);
+    navigator.clipboard.writeText(url).then(
+      () => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      },
+      () => {
+        window.location.hash = id;
+      },
+    );
+  };
+  return (
+    <a className="dk-card__link" href={`#${id}`} onClick={onClick} aria-live="polite">
+      {copied ? "Link copied" : "Copy link"}
+    </a>
+  );
+}
+
+// A card with an `id` can be linked to directly (#id) and offers a link to copy.
 export function ChartCard({ title, description, date, right, tabs, footer, children, id }) {
+  const link = id ? <CardLink id={id} /> : null;
   return (
     <section className="dk-card" aria-labelledby={id}>
-      <SectionHeading title={title} description={description} date={date} right={right} id={id} />
+      <SectionHeading title={title} description={description} date={date} right={right || link ? <>{right}{link}</> : null} id={id} />
       {tabs ? <Tabs tabs={tabs} /> : <div className="dk-card__panel">{children}</div>}
       {footer && <div className="dk-card__footer">{footer}</div>}
     </section>

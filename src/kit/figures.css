@@ -89,3 +89,10 @@
   .dk-tabs__short { display: inline; }
   .dk-tabs__panel { padding: 12px; min-height: var(--dk-tab-min-height-sm, 320px); }
 }
+/* The card's "Copy link" (ChartCard with an id), as on the company tracker: quiet until the card is hovered or the
+   link focused, always shown where there is no hover. The heading's fragment target keeps a little room above it. */
+.dk-card__link { margin-left: 16px; font-size: 16px; font-weight: 400; color: var(--dk-gov-secondary); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.dk-card__link:hover { color: var(--dk-link); }
+@media (hover: hover) { .dk-card__link { opacity: 0; transition: opacity .15s; } .dk-card:hover .dk-card__link, .dk-card__link:focus-visible { opacity: 1; } }
+.dk-card .dk-heading__title[id] { scroll-margin-top: 24px; }
+.dk-heading__right > .dk-card__link:first-child { margin-left: 0; }

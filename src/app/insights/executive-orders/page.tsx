@@ -70,7 +70,7 @@ export default function ExecutiveOrdersPage() {
 
       <div className="nights-card">
         <ChartCard
-          id="terms-title"
+          id="by-term"
           title={`${now} orders in ${monthsIn} months, more than any four-year term since 1997`}
           description={`Executive orders signed since inauguration, each term since Clinton's second. The most in a finished term: ${Math.max(...finished.map((t) => t.days.length))}.`}
           date={`1997 to ${date(data.latest)}`}
@@ -109,7 +109,7 @@ export default function ExecutiveOrdersPage() {
 
       <div className="nights-card">
         <ChartCard
-          id="months-title"
+          id="by-month"
           title="Executive orders per month in his second term"
           description={`${first100} in his first 100 days and ${firstYear} in his first year. ${since} in the ${sinceMonths} months since, about ${(since / sinceMonths).toFixed(0)} a month, against ${perMonth(first)} in his first term and ${perMonth(biden)} under Biden. The latest month is faded: orders reach the Register a few days after signing.`}
           date={`January 2025 to ${monthLabel(months.at(-1)!.month)}`}
@@ -147,7 +147,7 @@ export default function ExecutiveOrdersPage() {
 
       <div className="nights-card">
         <ChartCard
-          id="presidents-title"
+          id="by-president"
           title="Executive orders by president since Washington"
           description={`${presidentLabel(most.name)} signed the most: ${most.orders.toLocaleString("en-US")} in ${Math.round(most.years)} years. At ${Math.round(perYear(now2))} a year so far, Trump's second term is the fastest pace since ${presidentLabel(faster.at(-1)!.name).split(" ").at(-1)}, whose was ${Math.round(perYear(faster.at(-1)!))}. Counts before 1900 are incomplete: early orders were not numbered or kept centrally.`}
           date={`George Washington to ${history.through}`}
@@ -188,7 +188,7 @@ export default function ExecutiveOrdersPage() {
 
       <div className="nights-card">
         <ChartCard
-          id="orders-title"
+          id="all-orders"
           title="Every executive order since 1997"
           description="Pick a term or search by title or order number. Each title links to the order's official text in the Federal Register."
           date={`To ${date(data.latest)}`}
