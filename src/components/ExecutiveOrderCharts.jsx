@@ -155,10 +155,12 @@ export const presidentLabel = (name) =>
     .replace(/^George Bush$/, "George H. W. Bush")
     .replace(/^Martin van Buren$/, "Martin Van Buren");
 
-// Every president since Washington as one bar, in order of office: total orders, or orders per year in office (which
+// Every president since Washington as one bar, most first or in order of office: total orders, or orders per year in office (which
 // evens out terms of different length). Trump's terms are coloured, the rest grey.
-export function OrdersByPresident({ presidents, perYear = false }) {
+export function OrdersByPresident({ presidents: all, perYear = false, sort = "most" }) {
   const value = (p) => (perYear ? (p.years ? p.orders / p.years : 0) : p.orders);
+  // "most": the measure shown, highest first; "office": the order the source lists them in, Washington first.
+  const presidents = sort === "most" ? [...all].sort((a, b) => value(b) - value(a)) : all;
   const max = Math.max(...presidents.map(value));
   const fmt = (v) => (perYear ? (v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString("en-US")) : v.toLocaleString("en-US"));
   const colour = (p) => (p.name === "Donald J. Trump - II" ? C.now : p.name === "Donald J. Trump - I" ? C.first : C.other);

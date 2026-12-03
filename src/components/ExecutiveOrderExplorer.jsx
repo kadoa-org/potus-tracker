@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { CsvDownload } from "@/components/CsvDownload";
-import { DataTable, FilterSelect, SearchInput } from "@/kit";
+import { DataTable, FilterSelect } from "@/kit";
 
 // Every executive order since 1997, to browse by term and search by title or number. Newest first, shown in pages of
 // PAGE rows; each title links to the order's official text in the Federal Register. The download takes the filtered
@@ -15,6 +15,7 @@ export function ExecutiveOrderExplorer({ orders, terms }) {
   const [term, setTerm] = useState(terms.at(-1).name);
   const [query, setQuery] = useState("");
   const [shown, setShown] = useState(PAGE);
+  const searchId = useId();
 
   const rows = useMemo(() => {
     const t = terms.find((x) => x.name === term);
@@ -31,15 +32,27 @@ export function ExecutiveOrderExplorer({ orders, terms }) {
 
   return (
     <div>
-      {/* items-end: the select carries its label above it, so the search box lines up with the select, not the label */}
-      <div className="mb-[14px] flex flex-wrap items-end gap-[10px]">
+      {/* The kit's filter bar: both controls labelled, the same height and border, side by side (stacked on phones). */}
+      <div className="dk-filter-bar">
         <FilterSelect
           label="Term"
           value={term}
           onChange={reset(setTerm)}
           options={[...[...terms].reverse().map((t) => [t.name, t.name]), ["all", "All terms since 1997"]]}
         />
-        <SearchInput value={query} onChange={reset(setQuery)} placeholder="Search titles or order numbers" width={300} />
+        <div className="dk-filter">
+          <label className="dk-filter__label" htmlFor={searchId}>
+            Search
+          </label>
+          <input
+            id={searchId}
+            type="search"
+            className="dk-filter__select"
+            value={query}
+            onChange={(e) => reset(setQuery)(e.target.value)}
+            placeholder="Title or order number"
+          />
+        </div>
       </div>
       <p className="mb-3 text-[16px]">
         {rows.length.toLocaleString("en-US")} {rows.length === 1 ? "order" : "orders"}

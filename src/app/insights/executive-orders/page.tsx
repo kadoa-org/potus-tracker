@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { CsvDownload } from "@/components/CsvDownload";
-import { monthLabel, OrdersByMonth, OrdersByPresident, OrdersByTerm, presidentLabel } from "@/components/ExecutiveOrderCharts";
+import { monthLabel, OrdersByMonth, OrdersByTerm, presidentLabel } from "@/components/ExecutiveOrderCharts";
+import { PresidentOrders } from "@/components/PresidentOrders";
 import { ChartCard, DataTable, SectionHeading } from "@/kit";
 import { insightBySlug } from "@/lib/insights";
 import { share } from "@/lib/share";
@@ -151,8 +152,8 @@ export default function ExecutiveOrdersPage() {
           description={`${presidentLabel(most.name)} signed the most: ${most.orders.toLocaleString("en-US")} in ${Math.round(most.years)} years. At ${Math.round(perYear(now2))} a year so far, Trump's second term is the fastest pace since ${presidentLabel(faster.at(-1)!.name).split(" ").at(-1)}, whose was ${Math.round(perYear(faster.at(-1)!))}. Counts before 1900 are incomplete: early orders were not numbered or kept centrally.`}
           date={`George Washington to ${history.through}`}
           tabs={[
-            { label: "Total", content: <OrdersByPresident presidents={presidents} /> },
-            { label: "Per year in office", short: "Per year", content: <OrdersByPresident presidents={presidents} perYear /> },
+            { label: "Total", content: <PresidentOrders presidents={presidents} /> },
+            { label: "Per year in office", short: "Per year", content: <PresidentOrders presidents={presidents} perYear /> },
             {
               label: "Tabular data",
               short: "Tabular",
