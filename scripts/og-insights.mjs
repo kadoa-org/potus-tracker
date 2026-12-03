@@ -28,15 +28,17 @@ images.push({
 
 // ExecutiveOrderCharts.jsx colours: second term vermilion, first term blue.
 const NOW = '#D55E00';
+// Counted at the same point in office as the title says: day N of each term, N = days since 20 Jan 2025.
 const terms = orders.terms;
-const term = (name) => terms.find((x) => x.name === name).days.length;
+const nowDay = Math.round((Date.parse(orders.latest) - Date.parse(terms.at(-1).start)) / 86_400_000);
+const byNow = (name) => terms.find((x) => x.name === name).days.filter((d) => d <= nowDay).length;
 images.push({
   out: out('executive-orders'), title: title('executive-orders'), source: 'Federal Register',
-  key: `Executive orders signed, counted to ${new Date(orders.latest).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}.`,
+  key: `Executive orders signed in the first ${fmt(nowDay)} days of each term.`,
   figures: [
-    { value: fmt(term('Trump, 2nd term')), label: 'Trump, second term so far', colour: NOW },
-    { value: fmt(term('Trump, 1st term')), label: 'Trump, first term', colour: TRUMP },
-    { value: fmt(term('Biden')), label: 'Biden, full term' },
+    { value: fmt(byNow('Trump, 2nd term')), label: 'Trump, second term', colour: NOW },
+    { value: fmt(byNow('Biden')), label: 'Biden' },
+    { value: fmt(byNow('Trump, 1st term')), label: 'Trump, first term', colour: TRUMP },
   ],
 });
 
