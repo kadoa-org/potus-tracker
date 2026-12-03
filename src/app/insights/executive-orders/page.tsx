@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { CsvDownload } from "@/components/CsvDownload";
-import { monthLabel, OrdersByMonth, OrdersByTerm } from "@/components/ExecutiveOrderCharts";
+import { monthLabel, OrdersByMonth, OrdersByPresident, OrdersByTerm, presidentLabel } from "@/components/ExecutiveOrderCharts";
 import { ChartCard, DataTable, SectionHeading } from "@/kit";
 import { insightBySlug } from "@/lib/insights";
 import { share } from "@/lib/share";
 import { ExecutiveOrderExplorer } from "@/components/ExecutiveOrderExplorer";
 import data from "@/data/executive-orders.json";
 import list from "@/data/executive-orders-list.json";
+import history from "@/data/executive-orders-presidents.json";
 
 // A static analysis of the Federal Register's executive orders, rebuilt by hand with `npm run data:executive-orders`.
 const insight = insightBySlug("executive-orders")!;
@@ -23,6 +24,7 @@ export const metadata: Metadata = {
 
 type Term = { name: string; start: string; end: string; days: number[] };
 type Month = { month: string; count: number };
+type President = { name: string; party: string; orders: number; years: number };
 
 const date = (iso: string) =>
   new Date(iso).toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
@@ -42,6 +44,13 @@ export default function ExecutiveOrdersPage() {
   const sinceMonths = Math.max(1, monthsIn - 12);
   const perMonth = (t: Term) => (t.days.length / 48).toFixed(1);
   const finished = terms.slice(0, -1);
+  // The whole history, from the American Presidency Project.
+  const presidents = history.presidents as President[];
+  const perYear = (p: President) => (p.years ? p.orders / p.years : 0);
+  const most = presidents.reduce((a, b) => (b.orders > a.orders ? b : a));
+  const now2 = presidents.find((p) => p.name === "Donald J. Trump - II")!;
+  // Presidents with a faster pace than the current term, in order of office; the last is the most recent one.
+  const faster = presidents.filter((p) => p !== now2 && perYear(p) > perYear(now2));
   const rows = terms.map((t) => ({
     name: t.name,
     sameDay: t.days.filter((d) => d <= nowDay).length,
@@ -137,6 +146,47 @@ export default function ExecutiveOrdersPage() {
 
       <div className="nights-card">
         <ChartCard
+          id="presidents-title"
+          title="Executive orders by president since Washington"
+          description={`${presidentLabel(most.name)} signed the most: ${most.orders.toLocaleString("en-US")} in ${Math.round(most.years)} years. At ${Math.round(perYear(now2))} a year so far, Trump's second term is the fastest pace since ${presidentLabel(faster.at(-1)!.name).split(" ").at(-1)}, whose was ${Math.round(perYear(faster.at(-1)!))}. Counts before 1900 are incomplete: early orders were not numbered or kept centrally.`}
+          date={`George Washington to ${history.through}`}
+          tabs={[
+            { label: "Total", content: <OrdersByPresident presidents={presidents} /> },
+            { label: "Per year in office", short: "Per year", content: <OrdersByPresident presidents={presidents} perYear /> },
+            {
+              label: "Tabular data",
+              short: "Tabular",
+              scroll: true,
+              content: (
+                <DataTable
+                  rows={presidents}
+                  rowKey={(p: President) => p.name}
+                  columns={[
+                    { key: "name", header: "President", render: (p: President) => presidentLabel(p.name) },
+                    { key: "orders", header: "Executive orders", align: "right", render: (p: President) => p.orders.toLocaleString("en-US") },
+                    { key: "years", header: "Years in office", align: "right", render: (p: President) => p.years },
+                    { key: "rate", header: "Per year", align: "right", render: (p: President) => (p.years ? perYear(p).toFixed(1) : "") },
+                  ]}
+                />
+              ),
+            },
+            {
+              label: "Download",
+              content: (
+                <CsvDownload
+                  intro="Executive orders by president as a CSV, from the American Presidency Project."
+                  file="executive-orders-by-president.csv"
+                  header={["president", "party", "executive_orders", "years_in_office", "per_year"]}
+                  rows={presidents.map((p) => [presidentLabel(p.name), p.party, p.orders, p.years, p.years ? perYear(p).toFixed(1) : ""])}
+                />
+              ),
+            },
+          ]}
+        />
+      </div>
+
+      <div className="nights-card">
+        <ChartCard
           id="orders-title"
           title="Every executive order since 1997"
           description="Pick a term or search by title or order number. Each title links to the order's official text in the Federal Register."
@@ -157,6 +207,10 @@ export default function ExecutiveOrdersPage() {
             The Register&apos;s online records start in 1994, so the comparison starts with Clinton&apos;s second term. Earlier counts from the{" "}
             <a className="dk-link" href={APP}>American Presidency Project</a>: about 200 in Clinton&apos;s first term, 381 in Reagan&apos;s two
             terms and 320 in Carter&apos;s one.
+          </li>
+          <li>
+            The history since Washington is the <a className="dk-link" href={history.source}>American Presidency Project</a>&apos;s count, with its years in
+            office for the per-year figures. Its counts since 1997 match the Federal Register&apos;s.
           </li>
           <li>
             A count is not a measure of impact. Many orders amend or revoke earlier ones, and presidents also act through memoranda and

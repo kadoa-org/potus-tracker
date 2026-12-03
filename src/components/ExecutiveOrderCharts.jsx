@@ -142,3 +142,52 @@ function MonthBars({ months, W, H, every }) {
     </svg>
   );
 }
+
+// Readers know presidents by short names; the American Presidency Project's two-term rows get the term instead.
+export const presidentLabel = (name) =>
+  name
+    .replace(/^Donald J\. Trump - I$/, "Donald Trump, 1st term")
+    .replace(/^Donald J\. Trump - II$/, "Donald Trump, 2nd term")
+    .replace(/^Grover Cleveland - I$/, "Grover Cleveland, 1st term")
+    .replace(/^Grover Cleveland - II$/, "Grover Cleveland, 2nd term")
+    .replace(/, Jr\.$/, "")
+    .replace(/^William J\. Clinton$/, "Bill Clinton")
+    .replace(/^George Bush$/, "George H. W. Bush")
+    .replace(/^Martin van Buren$/, "Martin Van Buren");
+
+// Every president since Washington as one bar, in order of office: total orders, or orders per year in office (which
+// evens out terms of different length). Trump's terms are coloured, the rest grey.
+export function OrdersByPresident({ presidents, perYear = false }) {
+  const value = (p) => (perYear ? (p.years ? p.orders / p.years : 0) : p.orders);
+  const max = Math.max(...presidents.map(value));
+  const fmt = (v) => (perYear ? (v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString("en-US")) : v.toLocaleString("en-US"));
+  const colour = (p) => (p.name === "Donald J. Trump - II" ? C.now : p.name === "Donald J. Trump - I" ? C.first : C.other);
+  return (
+    <figure className="m-0">
+      <div className="flex flex-col gap-1">
+        {presidents.map((p) => {
+          const v = value(p), hl = colour(p) !== C.other;
+          return (
+            <div key={p.name} className="grid grid-cols-[130px_minmax(0,1fr)] items-center gap-3 sm:grid-cols-[210px_minmax(0,1fr)]">
+              <div className={`truncate text-right text-[14px] sm:text-[15px] ${hl ? "font-bold" : ""}`} title={presidentLabel(p.name)}>
+                {presidentLabel(p.name)}
+              </div>
+              <div className="flex items-center gap-2">
+                <div
+                  className="h-[14px] rounded-r-[2px]"
+                  style={{ width: `${(v / max) * 82}%`, minWidth: v > 0 ? 2 : 0, background: colour(p) }}
+                  role="img"
+                  aria-label={`${presidentLabel(p.name)}: ${fmt(v)}${perYear ? " a year" : ""}`}
+                />
+                <span className={`text-[14px] ${hl ? "font-bold" : ""}`} style={{ color: hl ? (colour(p) === C.now ? C.nowText : C.first) : C.otherText }}>
+                  {fmt(v)}
+                  {p.name === "Donald J. Trump - II" ? " so far" : ""}
+                </span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </figure>
+  );
+}

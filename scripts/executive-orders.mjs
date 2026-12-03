@@ -69,5 +69,37 @@ const list = [...byNumber.values()]
   .map((d) => ({ n: Number(d.executive_order_number), d: d.signing_date, t: d.title.trim(), doc: d.document_number }));
 writeFileSync(join(dataDir, 'executive-orders-list.json'), `${JSON.stringify(list)}\n`);
 console.log({ listed: list.length });
+
+// Every president since Washington, from the American Presidency Project (UC Santa Barbara), the reference count the
+// Federal Register's own data does not reach before 1994. Its table has one "Total" row per president (Cleveland's
+// and Trump's two non-consecutive terms are separate presidents there), with the years in office it averages over.
+const APP = 'https://www.presidency.ucsb.edu/statistics/data/executive-orders';
+const page = await fetch(APP, { headers: { 'User-Agent': 'Mozilla/5.0' } }).then((r) => {
+  if (!r.ok) throw new Error(`American Presidency Project ${r.status}`);
+  return r.text();
+});
+const cell = (html) =>
+  html
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;| /g, ' ')
+    .replace(/&amp;/g, '&')
+    .trim();
+const presidents = [];
+for (const [, row] of page.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)) {
+  const cells = [...row.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((m) => cell(m[1])).filter(Boolean);
+  if (cells[1] !== 'Total') continue;
+  const [, name, party] = cells[0].match(/^(.*?)\s*\(([A-Z-]+)\)$/) ?? [];
+  if (!name) throw new Error(`unparsed president "${cells[0]}"`);
+  presidents.push({ name, party, orders: Number(cells[2].replace(/,/g, '')), years: Number(cells[4]) });
+}
+// The page's own cut-off ("Current averages through November 20, 2026."), so a stale table is visible.
+const through = page.match(/through ([A-Z][a-z]+ \d{1,2}, \d{4})/)?.[1] ?? null;
+const second = presidents.find((p) => p.name === 'Donald J. Trump - II');
+if (presidents.length < 45 || presidents[0].name !== 'George Washington' || !second)
+  throw new Error(`unexpected American Presidency Project table: ${presidents.length} presidents`);
+if (second.orders !== terms.at(-1).days.length)
+  console.warn(`American Presidency Project has ${second.orders} for Trump's second term, the Register ${terms.at(-1).days.length}`);
+writeFileSync(join(dataDir, 'executive-orders-presidents.json'), `${JSON.stringify({ source: APP, through, presidents })}\n`);
+console.log({ presidents: presidents.length, through });
 console.log({ documents: docs.length, orders: dates.length, latest: out.latest });
 for (const t of terms) console.log(t.name.padEnd(18), t.days.length);
