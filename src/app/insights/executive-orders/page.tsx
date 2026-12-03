@@ -4,7 +4,9 @@ import { monthLabel, OrdersByMonth, OrdersByTerm } from "@/components/ExecutiveO
 import { ChartCard, DataTable, SectionHeading } from "@/kit";
 import { insightBySlug } from "@/lib/insights";
 import { share } from "@/lib/share";
+import { ExecutiveOrderExplorer } from "@/components/ExecutiveOrderExplorer";
 import data from "@/data/executive-orders.json";
+import list from "@/data/executive-orders-list.json";
 
 // A static analysis of the Federal Register's executive orders, rebuilt by hand with `npm run data:executive-orders`.
 const insight = insightBySlug("executive-orders")!;
@@ -131,6 +133,17 @@ export default function ExecutiveOrdersPage() {
             },
           ]}
         />
+      </div>
+
+      <div className="nights-card">
+        <ChartCard
+          id="orders-title"
+          title="Every executive order since 1997"
+          description="Pick a term or search by title or order number. Each title links to the order's official text in the Federal Register."
+          date={`To ${date(data.latest)}`}
+        >
+          <ExecutiveOrderExplorer orders={list} terms={terms} />
+        </ChartCard>
       </div>
 
       <section className="insight-notes">

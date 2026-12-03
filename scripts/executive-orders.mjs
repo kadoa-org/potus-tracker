@@ -25,6 +25,8 @@ for (let page = 1; ; page++) {
     ['conditions[type][]', 'PRESDOCU'],
     ['fields[]', 'executive_order_number'],
     ['fields[]', 'signing_date'],
+    ['fields[]', 'title'],
+    ['fields[]', 'document_number'],
     ['per_page', '1000'],
     ['page', String(page)],
     ['order', 'oldest'],
@@ -36,9 +38,10 @@ for (let page = 1; ; page++) {
   if (page >= (json.total_pages ?? 1)) break;
 }
 
+// Keyed by order number, so a republished correction replaces the earlier copy rather than counting twice.
 const byNumber = new Map();
-for (const d of docs) if (d.executive_order_number && d.signing_date) byNumber.set(d.executive_order_number, d.signing_date);
-const dates = [...byNumber.values()].sort();
+for (const d of docs) if (d.executive_order_number && d.signing_date) byNumber.set(d.executive_order_number, d);
+const dates = [...byNumber.values()].map((d) => d.signing_date).sort();
 const day = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000);
 
 const terms = TERMS.map((t) => ({
@@ -56,6 +59,15 @@ const out = {
   terms,
   months: Object.entries(months).map(([month, count]) => ({ month, count })),
 };
-writeFileSync(join(resolve(import.meta.dirname, '..'), 'src/data/executive-orders.json'), `${JSON.stringify(out)}\n`);
+const dataDir = join(resolve(import.meta.dirname, '..'), 'src/data');
+writeFileSync(join(dataDir, 'executive-orders.json'), `${JSON.stringify(out)}\n`);
+// Every order since the first term counted above, for the explorer: number, signing date, title and the Register's
+// document number (its page is federalregister.gov/d/<doc>). Short keys keep the page light.
+const list = [...byNumber.values()]
+  .filter((d) => d.signing_date >= TERMS[0].start)
+  .sort((a, b) => Number(b.executive_order_number) - Number(a.executive_order_number))
+  .map((d) => ({ n: Number(d.executive_order_number), d: d.signing_date, t: d.title.trim(), doc: d.document_number }));
+writeFileSync(join(dataDir, 'executive-orders-list.json'), `${JSON.stringify(list)}\n`);
+console.log({ listed: list.length });
 console.log({ documents: docs.length, orders: dates.length, latest: out.latest });
 for (const t of terms) console.log(t.name.padEnd(18), t.days.length);
