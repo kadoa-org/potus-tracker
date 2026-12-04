@@ -141,8 +141,12 @@ function CardLink({ id }) {
     );
   };
   return (
-    <a className="dk-card__link" href={`#${id}`} onClick={onClick} aria-live="polite">
-      {copied ? "Link copied" : "Copy link"}
+    <a className="dk-card__link" href={`#${id}`} onClick={onClick} aria-label={copied ? "Link copied" : "Copy link to this chart"} title={copied ? "Link copied" : "Copy link"}>
+      {/* A chain link, or a tick for two seconds once copied. */}
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        {copied ? <path d="M5 12.5l4.5 4.5L19 7.5" /> : <><path d="M10 13.5a4.5 4.5 0 0 0 6.4.4l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.6 1.6" /><path d="M14 10.5a4.5 4.5 0 0 0-6.4-.4l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.6-1.6" /></>}
+      </svg>
+      <span className="dk-card__link-status" aria-live="polite">{copied ? "Link copied" : ""}</span>
     </a>
   );
 }

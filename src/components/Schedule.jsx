@@ -212,18 +212,16 @@ export function Schedule({ initial }) {
               title={`Current location: ${location.locationName || "Unknown"}`}
               description={canShowMap ? undefined : "No map: coordinates have not been provided for this location."}
               date={updatedLabel ? `Updated ${updatedLabel}` : undefined}
-              right={
-                <Link href="/insights/travel-map" className="dk-link text-[16px]">
-                  Travel history
-                </Link>
-              }
               footer={
                 <p>
                   Source: the President&apos;s public schedule from{" "}
                   <a className="dk-link" href="https://rollcall.com/factbase/trump/topic/calendar/">
                     Factbase
                   </a>
-                  .
+                  .{" "}
+                  <Link href="/insights/travel-map" className="dk-link">
+                    See the travel history
+                  </Link>
                 </p>
               }
             >

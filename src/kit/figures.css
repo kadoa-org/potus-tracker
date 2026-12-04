@@ -21,7 +21,7 @@
 .dk-heading { margin: 0 0 15px; min-width: 0; }
 .dk-heading__top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
 .dk-heading__title { font-size: 24px; font-weight: 700; line-height: 1.25; margin: 0 0 8px; color: var(--dk-gov-text); }
-.dk-heading__right { flex-shrink: 0; white-space: nowrap; }
+.dk-heading__right { flex-shrink: 0; white-space: nowrap; display: flex; align-items: center; }
 .dk-heading__desc { font-size: 16px; font-style: italic; color: var(--dk-gov-secondary); margin: 0 0 10px; max-width: 640px; }
 .dk-heading__date { font-size: 16px; color: var(--dk-gov-secondary); margin: 0; }
 .dk-heading > :last-child { margin-bottom: 0; }
@@ -93,13 +93,16 @@
   .dk-tabs__short { display: inline; }
   .dk-tabs__panel { padding: 12px; min-height: var(--dk-tab-min-height-sm, 320px); }
 }
-/* The card's "Copy link" (ChartCard with an id), as on the company tracker: quiet until the card is hovered or the
+/* The card's link icon (ChartCard with an id), as on the company tracker: quiet until the card is hovered or the
    link focused, always shown where there is no hover. The heading's fragment target keeps a little room above it. */
-.dk-card__link { margin-left: 16px; font-size: 16px; font-weight: 400; color: var(--dk-gov-secondary); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.dk-card__link { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin: -6px -6px -6px 10px; color: var(--dk-gov-secondary); vertical-align: middle; }
 .dk-card__link:hover { color: var(--dk-link); }
+/* A 44px tap target on touch screens, without moving the layout. */
+@media (hover: none) { .dk-card__link { width: 44px; height: 44px; margin: -12px -12px -12px 4px; } }
 @media (hover: hover) { .dk-card__link { opacity: 0; transition: opacity .15s; } .dk-card:hover .dk-card__link, .dk-card__link:focus-visible { opacity: 1; } }
 .dk-card .dk-heading__title[id] { scroll-margin-top: 24px; }
 .dk-heading__right > .dk-card__link:first-child { margin-left: 0; }
+.dk-card__link-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 /* From the upstream kit: the search box beside a select in a filter bar, and a select with its label on the same
    line, such as "Sort by" above a list. */
 .dk-filter__input { width: 100%; height: 40px; padding: 5px 8px; border: 2px solid var(--dk-gov-text); border-radius: 0; background: #fff; font: inherit; font-size: 19px; color: var(--dk-gov-text); box-sizing: border-box; -webkit-appearance: none; appearance: none; }
@@ -107,5 +110,4 @@
 .dk-filter__input:focus { outline: 3px solid #fd0; outline-offset: 0; box-shadow: inset 0 0 0 2px; }
 .dk-filter--inline { display: flex; align-items: center; gap: 10px; margin: 0; }
 .dk-filter--inline .dk-filter__label { margin: 0; white-space: nowrap; }
-/* "Copy link" is one line of 16px text: pad its tap area to 44px on touch screens without moving the layout. */
-@media (hover: none) { .dk-card__link { display: inline-block; padding: 12px 0; margin-top: -12px; margin-bottom: -12px; } }
+/* The link icon's tap area grows to 44px on touch screens without moving the layout. */
