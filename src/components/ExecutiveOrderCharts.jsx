@@ -245,3 +245,41 @@ export function OrdersByPresident({ presidents: source, perYear = false, sort = 
     </figure>
   );
 }
+
+// Each change of president since 1997: the share of the outgoing president's orders (all terms) that the incoming one
+// revoked by executive order during their first term in office. One bar per handover, coloured by who revoked.
+// handovers: [{ from, to, orders, revoked }], oldest first; `from` is the outgoing president as the label reads.
+export function RevokedByNext({ handovers }) {
+  const colour = (h) => (h.to === "Trump, 2nd term" ? C.now : h.to === "Trump, 1st term" ? C.first : C.other);
+  const text = (h) => (h.to === "Trump, 2nd term" ? C.nowText : h.to === "Trump, 1st term" ? C.first : C.otherText);
+  const max = Math.max(...handovers.map((h) => h.revoked / h.orders));
+  return (
+    <figure className="m-0">
+      <div className="grid grid-cols-[132px_minmax(0,1fr)] items-center gap-x-2 gap-y-3 sm:grid-cols-[230px_minmax(0,1fr)] sm:gap-x-3">
+        {[...handovers].reverse().map((h) => {
+          const share = h.revoked / h.orders;
+          const hl = colour(h) !== C.other;
+          return (
+            <div key={h.to} className="contents">
+              <div className={`text-right text-[14px] leading-tight sm:text-[15px] ${hl ? "font-bold" : ""}`}>
+                {h.to.replace(/, (\w+) term$/, " ($1)")}
+                <span className="block font-normal text-[#505a5f]">revoking {h.from}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div
+                  className="h-[14px] shrink-0 rounded-r-[2px] w-[calc(var(--share)*36%)] sm:w-[calc(var(--share)*75%)]"
+                  style={{ "--share": share / max, minWidth: 2, background: colour(h) }}
+                  role="img"
+                  aria-label={`${h.to} revoked ${h.revoked} of ${h.from}'s ${h.orders} orders`}
+                />
+                <span className={`whitespace-nowrap text-[14px] ${hl ? "font-bold" : ""}`} style={{ color: text(h) }}>
+                  {Math.round(share * 100)}% <span className="font-normal text-[#505a5f]">({h.revoked} of {h.orders})</span>
+                </span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </figure>
+  );
+}

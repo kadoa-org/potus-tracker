@@ -3,8 +3,10 @@
 import { useMemo, useState } from "react";
 import { CsvDownload } from "@/components/CsvDownload";
 import { DataTable, FilterSearch, FilterSelect } from "@/kit";
+import { TOPIC_LABELS } from "@/lib/executiveOrderTopics";
 
-// Every executive order since 1997, to browse by term and search by title or number. Newest first, shown in pages of
+// Every executive order since 1997, to browse by term and topic (`c`, the classifier's policy area) and search by
+// title or number. Newest first, shown in pages of
 // PAGE rows; each title links to the order's official text in the Federal Register. The download takes the filtered
 // rows, all of them, not only the page shown.
 const PAGE = 25;
@@ -13,6 +15,7 @@ const registerUrl = (doc) => `https://www.federalregister.gov/d/${doc}`;
 
 export function ExecutiveOrderExplorer({ orders, terms }) {
   const [term, setTerm] = useState(terms.at(-1).name);
+  const [topic, setTopic] = useState("all");
   const [query, setQuery] = useState("");
   const [shown, setShown] = useState(PAGE);
 
@@ -20,9 +23,12 @@ export function ExecutiveOrderExplorer({ orders, terms }) {
     const t = terms.find((x) => x.name === term);
     const q = query.trim().toLowerCase().replace(/^eo\s*/, "");
     return orders.filter(
-      (o) => (!t || (o.d >= t.start && o.d < t.end)) && (!q || o.t.toLowerCase().includes(q) || String(o.n).startsWith(q)),
+      (o) =>
+        (!t || (o.d >= t.start && o.d < t.end)) &&
+        (topic === "all" || o.c === topic) &&
+        (!q || o.t.toLowerCase().includes(q) || String(o.n).startsWith(q)),
     );
-  }, [orders, terms, term, query]);
+  }, [orders, terms, term, topic, query]);
   const page = rows.slice(0, shown);
   const reset = (fn) => (v) => {
     fn(v);
@@ -31,13 +37,19 @@ export function ExecutiveOrderExplorer({ orders, terms }) {
 
   return (
     <div>
-      {/* The kit's filter bar: both controls labelled, the same height and border, side by side (stacked on phones). */}
+      {/* The kit's filter bar: every control labelled, the same height and border, side by side (stacked on phones). */}
       <div className="dk-filter-bar">
         <FilterSelect
           label="Term"
           value={term}
           onChange={reset(setTerm)}
           options={[...[...terms].reverse().map((t) => [t.name, t.name]), ["all", "All terms since 1997"]]}
+        />
+        <FilterSelect
+          label="Topic"
+          value={topic}
+          onChange={reset(setTopic)}
+          options={[["all", "All topics"], ...Object.entries(TOPIC_LABELS)]}
         />
         <FilterSearch label="Search" value={query} onChange={reset(setQuery)} placeholder="tariffs or 14439" />
       </div>
@@ -55,7 +67,7 @@ export function ExecutiveOrderExplorer({ orders, terms }) {
               {o.t}
             </a>
             <div className="mt-1 text-[16px] text-[#505a5f]">
-              EO {o.n} · {date(o.d)}
+              EO {o.n} · {date(o.d)} · {TOPIC_LABELS[o.c]}
             </div>
           </li>
         ))}
@@ -68,6 +80,7 @@ export function ExecutiveOrderExplorer({ orders, terms }) {
           columns={[
             { key: "d", header: "Signed", render: (o) => <span className="whitespace-nowrap">{date(o.d)}</span> },
             { key: "n", header: "Order", render: (o) => <span className="whitespace-nowrap">EO {o.n}</span> },
+            { key: "c", header: "Topic", render: (o) => TOPIC_LABELS[o.c] },
             {
               key: "t",
               header: "Title",
@@ -91,8 +104,8 @@ export function ExecutiveOrderExplorer({ orders, terms }) {
         <CsvDownload
           intro={`The ${rows.length.toLocaleString("en-US")} orders above as a CSV, with a link to each in the Federal Register.`}
           file="executive-orders.csv"
-          header={["executive_order", "signing_date", "title", "federal_register_url"]}
-          rows={rows.map((o) => [o.n, o.d, o.t, registerUrl(o.doc)])}
+          header={["executive_order", "signing_date", "topic", "title", "federal_register_url"]}
+          rows={rows.map((o) => [o.n, o.d, TOPIC_LABELS[o.c], o.t, registerUrl(o.doc)])}
         />
       </div>
     </div>
