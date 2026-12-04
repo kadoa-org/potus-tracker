@@ -158,37 +158,86 @@ export const presidentLabel = (name) =>
     .replace(/^William Henry Harrison$/, "William H. Harrison")
     .replace(/^Dwight D\. Eisenhower$/, "Dwight Eisenhower");
 
-// Every president since Washington as one bar: total orders, or orders per year in office (which evens out terms of
-// different length). "most" sorts by the measure shown, "recent" by order of office, newest first. Trump's terms are
-// coloured, the rest grey.
-export function OrdersByPresident({ presidents: all, perYear = false, sort = "most", limit = all.length }) {
+// The American Presidency Project lists each non-consecutive term as its own president ("Grover Cleveland - I",
+// "Donald J. Trump - II"). One row per person instead, with that person's terms in order, so a two-term president is
+// one bar whether the terms were consecutive (FDR, Obama) or not. Ordered by each person's last term.
+export function byPerson(presidents) {
+  const people = new Map();
+  for (const p of presidents) {
+    const name = p.name.replace(/ - I+$/, "");
+    const person = people.get(name) ?? { name, orders: 0, years: 0, terms: [] };
+    people.delete(name);
+    people.set(name, { ...person, orders: person.orders + p.orders, years: person.years + p.years, terms: [...person.terms, p] });
+  }
+  return [...people.values()];
+}
+
+const CURRENT = "Donald J. Trump - II";
+const termColour = (t) => (t.name === CURRENT ? C.now : t.name === "Donald J. Trump - I" ? C.first : C.other);
+// Years in office as readers say them: whole years plainly, months under a year (Harrison served one).
+const tenure = (y) =>
+  y < 1 ? `${Math.max(1, Math.round(y * 12))} mo` : `${Number.isInteger(y) || y >= 10 ? Math.round(y) : y.toFixed(1)} yrs`;
+
+// Every president since Washington, one bar each: total orders, split into terms where a president's terms were
+// non-consecutive, or orders per year in office (which evens out terms of different length) with every term on its
+// own, since a two-term average would hide the current term's pace. Years in office sit in their own column, so a
+// short presidency reads as short. "most" sorts by the measure shown, "recent" by order of office, newest first.
+// Trump's terms are coloured, the rest grey.
+export function OrdersByPresident({ presidents: source, perYear = false, sort = "most", limit }) {
+  const all = perYear ? source.map((p) => ({ ...p, terms: [p] })) : byPerson(source);
   const value = (p) => (perYear ? (p.years ? p.orders / p.years : 0) : p.orders);
   const max = Math.max(...all.map(value));
-  const presidents = (sort === "most" ? [...all].sort((a, b) => value(b) - value(a)) : [...all].reverse()).slice(0, limit);
+  const rows = (sort === "most" ? [...all].sort((a, b) => value(b) - value(a)) : [...all].reverse()).slice(0, limit ?? all.length);
   const fmt = (v) => (perYear ? (v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString("en-US")) : v.toLocaleString("en-US"));
-  const colour = (p) => (p.name === "Donald J. Trump - II" ? C.now : p.name === "Donald J. Trump - I" ? C.first : C.other);
+  const label = (p) => (perYear ? presidentLabel(p.name) : presidentLabel(p.name.replace(/^Donald J\. Trump$/, "Donald Trump")));
+  const trumpTerms = all.find((p) => p.name === "Donald J. Trump")?.terms;
   return (
     <figure className="m-0">
-      <div className="flex flex-col gap-1">
-        {presidents.map((p) => {
-          const v = value(p), hl = colour(p) !== C.other;
+      {!perYear && trumpTerms && (
+        <Legend
+          items={trumpTerms.map((t) => ({
+            label: t.name === CURRENT ? "Trump, 2nd term so far" : "Trump, 1st term",
+            colour: termColour(t),
+            text: t.name === CURRENT ? C.nowText : C.first,
+            value: t.orders,
+          }))}
+        />
+      )}
+      <div className="grid grid-cols-[132px_minmax(0,1fr)_48px] items-center gap-x-2 gap-y-1 sm:grid-cols-[210px_minmax(0,1fr)_64px] sm:gap-x-3">
+        {rows.map((p) => {
+          const v = value(p);
+          const current = p.terms.some((t) => t.name === CURRENT);
+          const hl = p.terms.some((t) => termColour(t) !== C.other);
+          const text = current ? C.nowText : hl ? C.first : C.otherText;
+          const parts = p.terms.length > 1 ? ` (${p.terms.map((t) => t.orders).join(" and ")} by term)` : "";
           return (
-            <div key={p.name} className="grid grid-cols-[150px_minmax(0,1fr)] items-center gap-2 sm:grid-cols-[210px_minmax(0,1fr)] sm:gap-3">
-              <div className={`truncate text-right text-[14px] sm:text-[15px] ${hl ? "font-bold" : ""}`} title={presidentLabel(p.name)}>
-                {presidentLabel(p.name)}
+            <div key={p.name} className="contents">
+              <div className={`truncate text-right text-[14px] sm:text-[15px] ${hl ? "font-bold" : ""}`} title={label(p)}>
+                {label(p)}
               </div>
               <div className="flex items-center gap-2">
+                {/* Terms side by side with a 2px gap; the scale is the whole bar, so terms read as parts of one total. The
+                    longest bar leaves room for its label: 58% of the column on a phone, 78% wider up. */}
                 <div
-                  className="h-[14px] rounded-r-[2px]"
-                  style={{ width: `${(v / max) * 82}%`, minWidth: v > 0 ? 2 : 0, background: colour(p) }}
+                  className="flex h-[14px] w-[calc(var(--share)*58%)] shrink-0 gap-[2px] sm:w-[calc(var(--share)*78%)]"
+                  style={{ "--share": v / max, minWidth: v > 0 ? 2 : 0 }}
                   role="img"
-                  aria-label={`${presidentLabel(p.name)}: ${fmt(v)}${perYear ? " a year" : ""}`}
-                />
-                <span className={`text-[14px] ${hl ? "font-bold" : ""}`} style={{ color: hl ? (colour(p) === C.now ? C.nowText : C.first) : C.otherText }}>
+                  aria-label={`${label(p)}: ${fmt(v)}${perYear ? " a year" : ""}${current ? " so far" : ""}${parts}`}
+                >
+                  {p.terms.map((t, i) => (
+                    <div
+                      key={t.name}
+                      className={i === p.terms.length - 1 ? "rounded-r-[2px]" : ""}
+                      style={{ flex: `${perYear ? 1 : t.orders} 1 0`, minWidth: 1, background: termColour(t) }}
+                    />
+                  ))}
+                </div>
+                <span className={`whitespace-nowrap text-[14px] ${hl ? "font-bold" : ""}`} style={{ color: text }}>
                   {fmt(v)}
-                  {p.name === "Donald J. Trump - II" ? " so far" : ""}
+                  {current ? " so far" : ""}
                 </span>
               </div>
+              <div className="text-right text-[14px] text-[#505a5f]">{tenure(p.years)}</div>
             </div>
           );
         })}

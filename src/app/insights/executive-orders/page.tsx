@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { CsvDownload } from "@/components/CsvDownload";
-import { monthLabel, OrdersByMonth, OrdersByTerm, presidentLabel } from "@/components/ExecutiveOrderCharts";
+import { byPerson, monthLabel, OrdersByMonth, OrdersByTerm, presidentLabel } from "@/components/ExecutiveOrderCharts";
 import { PresidentOrders } from "@/components/PresidentOrders";
 import { ChartCard, DataTable, SectionHeading } from "@/kit";
 import { insightBySlug } from "@/lib/insights";
@@ -51,7 +51,15 @@ export default function ExecutiveOrdersPage() {
   // The whole history, from the American Presidency Project.
   const presidents = history.presidents as President[];
   const perYear = (p: President) => (p.years ? p.orders / p.years : 0);
-  const most = presidents.reduce((a, b) => (b.orders > a.orders ? b : a));
+  // Trump's two terms together, and the most recent president with more orders in all.
+  const people = byPerson(presidents) as President[];
+  // A surname alone, unless two presidents share it (Roosevelt, Adams, Johnson, Harrison, Bush).
+  const surname = (name: string) => {
+    const last = (n: string) => presidentLabel(n).split(" ").at(-1);
+    return people.filter((p) => last(p.name) === last(name)).length > 1 ? presidentLabel(name) : last(name);
+  };
+  const trump = people.find((p) => p.name === "Donald J. Trump")!;
+  const ahead = people.filter((p) => p.orders > trump.orders).at(-1)!;
   const now2 = presidents.find((p) => p.name === "Donald J. Trump - II")!;
   // Presidents with a faster pace than the current term, in order of office; the last is the most recent one.
   const faster = presidents.filter((p) => p !== now2 && perYear(p) > perYear(now2));
@@ -152,7 +160,7 @@ export default function ExecutiveOrdersPage() {
         <ChartCard
           id="by-president"
           title="Executive orders by president since Washington"
-          description={`${presidentLabel(most.name)} signed the most: ${most.orders.toLocaleString("en-US")} in ${Math.round(most.years)} years. Trump's second term, at ${Math.round(perYear(now2))} a year so far, is the fastest since ${presidentLabel(faster.at(-1)!.name).split(" ").at(-1)}.`}
+          description={`Trump has signed ${trump.orders} across both terms so far, the most since ${surname(ahead.name)}. His second term, at ${Math.round(perYear(now2))} a year, is the fastest since ${surname(faster.at(-1)!.name)}.`}
           date={`George Washington to ${history.through}`}
           tabs={[
             { label: "Total", content: <PresidentOrders presidents={presidents} /> },
