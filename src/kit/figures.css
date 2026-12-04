@@ -61,7 +61,11 @@
 
 .dk-filter { margin: 0 0 20px; }
 .dk-filter__label { display: block; font-size: 19px; margin: 0 0 5px; color: var(--dk-gov-text); }
-.dk-filter__select { min-width: 11.5em; height: 40px; padding: 5px; border: 2px solid var(--dk-gov-text); border-radius: 0; background: #fff; font: inherit; font-size: 19px; color: var(--dk-gov-text); }
+/* The browser's own select arrow is tiny and sits against the border on macOS, and padding cannot move it, so the
+   select draws its own chevron in the text colour with room around it. Forced-colours modes drop background images,
+   so there the native arrow comes back. */
+.dk-filter__select { min-width: 11.5em; height: 40px; padding: 5px 40px 5px 8px; border: 2px solid var(--dk-gov-text); border-radius: 0; font: inherit; font-size: 19px; color: var(--dk-gov-text); appearance: none; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1.5 1.5 7 7l5.5-5.5' fill='none' stroke='%230b0c0c' stroke-width='2.5'/%3E%3C/svg%3E") no-repeat right 12px center / 14px 9px; }
+@media (forced-colors: active) { .dk-filter__select { appearance: auto; padding-right: 5px; } }
 .dk-filter__select:focus { outline: 3px solid #fd0; outline-offset: 0; box-shadow: inset 0 0 0 2px; }
 /* Several filters for one list or chart: equal columns in a grey panel as wide as what they filter, each select
    filling its column, stacked on phones. */
