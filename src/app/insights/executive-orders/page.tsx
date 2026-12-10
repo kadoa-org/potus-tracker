@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { CsvDownload } from "@/components/CsvDownload";
-import { byPerson, monthLabel, OrdersByMonth, OrdersByTerm, presidentLabel, RevokedByNext } from "@/components/ExecutiveOrderCharts";
+import { byPerson, monthLabel, OrdersByDay, OrdersByMonth, presidentLabel, RevokedByNext } from "@/components/ExecutiveOrderCharts";
 import { PresidentOrders } from "@/components/PresidentOrders";
 import { ChartCard, DataTable, SectionHeading } from "@/kit";
 import { insightBySlug } from "@/lib/insights";
@@ -11,6 +11,7 @@ import { TOPIC_LABELS, topicLabel } from "@/lib/executiveOrderTopics";
 import data from "@/data/executive-orders.json";
 import list from "@/data/executive-orders-list.json";
 import history from "@/data/executive-orders-presidents.json";
+import pace from "@/data/executive-orders-pace.json";
 import topics from "@/data/executive-orders-topics.json";
 
 // A static analysis of the Federal Register's executive orders, rebuilt by hand with `npm run data:executive-orders`.
@@ -48,10 +49,10 @@ export default function ExecutiveOrdersPage() {
   const first100 = current.days.filter((d) => d < 100).length;
   const since = now - firstYear;
   const sinceMonths = Math.max(1, monthsIn - 12);
-  // The lede's comparison: every earlier term at the same day in office.
-  const sameDay = (t: Term) => t.days.filter((d) => d <= nowDay).length;
-  const runnerUp = terms.slice(0, -1).reduce((a, b) => (sameDay(b) > sameDay(a) ? b : a));
-  const nextBest = sameDay(runnerUp);
+  // The day-in-office comparison: each presidency's first four years since 1933, at the current term's day.
+  const presidencies = pace.presidencies;
+  const sameDay = (t: { days: number[] }) => t.days.filter((d) => d <= nowDay).length;
+  const aheadAtSameDay = presidencies.filter((p) => sameDay(p) > now).sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
   // The whole history, from the American Presidency Project.
   const presidents = history.presidents as President[];
   const perYear = (p: President) => (p.years ? p.orders / p.years : 0);
@@ -108,11 +109,9 @@ export default function ExecutiveOrdersPage() {
   });
   const lastHandover = handovers.at(-1)!;
   const mostBefore = Math.max(...handovers.slice(0, -2).map((h) => h.revoked));
-  const rows = terms.map((t) => ({
-    name: t.name,
-    sameDay: t.days.filter((d) => d <= nowDay).length,
-    total: t === current ? null : t.days.length,
-  }));
+  const rows = [...presidencies.map((p) => ({ name: p.name, sameDay: sameDay(p), total: p.days.length as number | null })), { name: "Donald Trump, second term", sameDay: now, total: null }].sort(
+    (a, b) => b.sameDay - a.sameDay,
+  );
 
   return (
     <main>
@@ -169,11 +168,11 @@ export default function ExecutiveOrdersPage() {
       <div className="nights-card">
         <ChartCard
           id="by-term"
-          title={`${now} orders in ${monthsIn} months, more than any four-year term since 1997`}
-          description={`Executive orders signed since inauguration, each term since Clinton's second. ${runnerUp.name} had signed ${nextBest} by the same point.`}
-          date={`1997 to ${date(data.latest)}`}
+          title="Executive orders signed by day in office, US presidents since 1933"
+          description={`After ${nowDay} days, Trump's second term has signed ${now}. ${aheadAtSameDay.length ? `Only ${aheadAtSameDay.map((p) => p.name).join(" and ")} had signed more by then.` : "No president since 1933 had signed more by then."} Each line is a presidency's first four years.`}
+          date={`1933 to ${date(data.latest)}`}
           tabs={[
-            { label: "Chart", content: <OrdersByTerm terms={terms} latest={data.latest} /> },
+            { label: "Chart", content: <OrdersByDay presidencies={presidencies} current={current} latest={data.latest} /> },
             {
               label: "Tabular data",
               short: "Tabular",
@@ -183,9 +182,9 @@ export default function ExecutiveOrdersPage() {
                   rows={rows}
                   rowKey={(r: (typeof rows)[number]) => r.name}
                   columns={[
-                    { key: "name", header: "Term", render: (r: (typeof rows)[number]) => r.name },
+                    { key: "name", header: "President", render: (r: (typeof rows)[number]) => r.name },
                     { key: "sameDay", header: `By day ${nowDay} in office`, align: "right", render: (r: (typeof rows)[number]) => r.sameDay },
-                    { key: "total", header: "Full term", align: "right", render: (r: (typeof rows)[number]) => r.total ?? "in office" },
+                    { key: "total", header: "First four years", align: "right", render: (r: (typeof rows)[number]) => r.total ?? "in office" },
                   ]}
                 />
               ),
@@ -194,9 +193,9 @@ export default function ExecutiveOrdersPage() {
               label: "Download",
               content: (
                 <CsvDownload
-                  intro="Executive orders per term as a CSV: the count at the same point in office and the full-term total."
-                  file="executive-orders-by-term.csv"
-                  header={["term", `by_day_${nowDay}`, "full_term"]}
+                  intro="Executive orders per presidency since 1933 as a CSV: the count at the same point in office and the total in the first four years."
+                  file="executive-orders-by-day-in-office.csv"
+                  header={["president", `by_day_${nowDay}`, "first_four_years"]}
                   rows={rows.map((r) => [r.name, r.sameDay, r.total ?? ""])}
                 />
               ),
