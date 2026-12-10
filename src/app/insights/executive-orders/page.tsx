@@ -31,6 +31,7 @@ type Month = { month: string; count: number };
 type President = { name: string; party: string; orders: number; years: number };
 type Classified = { topic: string; p: number; revokes: number[]; amends: number[] };
 
+const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] ?? "th"}`;
 const MULTIPLE: Record<number, string> = { 2: "twice", 3: "three times", 4: "four times" };
 const monthName = (m: string) =>
   new Date(`${m}-01`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
@@ -65,6 +66,8 @@ export default function ExecutiveOrdersPage() {
   const trump = people.find((p) => p.name === "Donald J. Trump")!;
   const ahead = people.filter((p) => p.orders > trump.orders).at(-1)!;
   const now2 = presidents.find((p) => p.name === "Donald J. Trump - II")!;
+  const now1 = presidents.find((p) => p.name === "Donald J. Trump - I")!;
+  const rateRank = (p: President) => presidents.filter((q) => perYear(q) > perYear(p)).length + 1;
   // Presidents with a faster pace than the current term, in order of office; the last is the most recent one.
   const faster = presidents.filter((p) => p !== now2 && perYear(p) > perYear(now2));
   // Each order's policy area, from scripts/executive-order-topics.mjs. An order without one fails the build, so a
@@ -285,11 +288,11 @@ export default function ExecutiveOrdersPage() {
         <ChartCard
           id="by-president"
           title="Executive orders by president since Washington"
-          description={`Trump has signed ${trump.orders} across both terms so far, the most since ${surname(ahead.name)}. His second term averages ${Math.round(perYear(now2))} a year, the fastest since ${surname(faster.at(-1)!.name)}, but ${firstYear} came in its first year and about ${Math.round((since / sinceMonths) * 12)} a year since.`}
+          description={`Trump's second term so far has the highest rate since ${surname(faster.at(-1)!.name)}, and his first term ranks ${ordinal(rateRank(now1))} of ${presidents.length}. Across both terms he has signed ${trump.orders}, the most since ${surname(ahead.name)}.`}
           date={`George Washington to ${history.through}`}
           tabs={[
-            { label: "Total", content: <PresidentOrders presidents={presidents} /> },
             { label: "Per year in office", short: "Per year", content: <PresidentOrders presidents={presidents} perYear /> },
+            { label: "Total", content: <PresidentOrders presidents={presidents} /> },
             {
               label: "Tabular data",
               short: "Tabular",

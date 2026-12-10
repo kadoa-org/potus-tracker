@@ -187,7 +187,10 @@ export function OrdersByPresident({ presidents: source, perYear = false, sort = 
   const all = perYear ? source.map((p) => ({ ...p, terms: [p] })) : byPerson(source);
   const value = (p) => (perYear ? (p.years ? p.orders / p.years : 0) : p.orders);
   const max = Math.max(...all.map(value));
-  const rows = (sort === "most" ? [...all].sort((a, b) => value(b) - value(a)) : [...all].reverse()).slice(0, limit ?? all.length);
+  const ordered = sort === "most" ? [...all].sort((a, b) => value(b) - value(a)) : [...all].reverse();
+  // A short list still reaches the last Trump row, so both highlighted terms are always on screen.
+  const reach = ordered.findLastIndex((p) => p.terms.some((t) => termColour(t) !== C.other)) + 1;
+  const rows = ordered.slice(0, Math.max(limit ?? all.length, reach));
   const fmt = (v) => (perYear ? (v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString("en-US")) : v.toLocaleString("en-US"));
   const label = (p) => (perYear ? presidentLabel(p.name) : presidentLabel(p.name.replace(/^Donald J\. Trump$/, "Donald Trump")));
   const trumpTerms = all.find((p) => p.name === "Donald J. Trump")?.terms;
