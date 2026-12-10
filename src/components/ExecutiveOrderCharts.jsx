@@ -32,7 +32,12 @@ const PACE = {
   "George W. Bush": { line: "#56B4E9", text: "#2B7DB0" },
   "Barack Obama": { line: "#E69F00", text: "#9A6A00" },
 };
-const paceName = (n) => n.replace("Donald Trump, first term", "Trump, first term");
+// A line's label: the name and the calendar years its four years cover ("Franklin Roosevelt 1933-37"), so a reader can
+// place it in history.
+const paceName = (t) => {
+  const a = new Date(t.start).getUTCFullYear(), b = new Date(Date.parse(t.start) + t.endDay * 86_400_000).getUTCFullYear();
+  return `${t.name.replace("Donald Trump, first term", "Trump")} ${a}-${String(b).slice(2)}`;
+};
 
 export function OrdersByDay({ presidencies, current, latest }) {
   const nowDay = dayOf(current.start, latest);
@@ -44,10 +49,10 @@ export function OrdersByDay({ presidencies, current, latest }) {
       <div className="sm:hidden">
         <PaceLines presidencies={presidencies} current={current} nowDay={nowDay} W={320} H={380} />
         <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[15px]">
-          {[{ name: "Trump, second term", colour: C.now, text: C.nowText, v: `${current.days.length} so far` }, ...named.map((t) => ({ name: paceName(t.name), colour: PACE[t.name].line, text: PACE[t.name].text, v: t.days.length.toLocaleString("en-US") }))].map((it) => (
+          {[{ name: "Trump since 2025", colour: C.now, text: C.nowText, v: `${current.days.length} so far` }, ...named.map((t) => ({ name: paceName(t), colour: PACE[t.name].line, text: PACE[t.name].text, v: t.days.length.toLocaleString("en-US") }))].map((it) => (
             <span key={it.name} className="flex items-center gap-2">
               <i className="block h-[4px] w-4 rounded-[2px]" style={{ background: it.colour }} />
-              <span style={{ color: it.text }}>{it.name} {it.v}</span>
+              <span style={{ color: it.text }}>{it.name}: {it.v}</span>
             </span>
           ))}
           <span className="flex items-center gap-2"><i className="block h-[4px] w-4 rounded-[2px]" style={{ background: C.other }} />{pack.length} other presidencies</span>
@@ -61,7 +66,7 @@ function PaceLines({ presidencies, current, nowDay, W, H, ends = false }) {
   const STEP = 300;
   const YMAX = Math.ceil(Math.max(...presidencies.map((t) => t.days.length), current.days.length) / STEP) * STEP;
   const ticks = Array.from({ length: YMAX / STEP + 1 }, (_, i) => i * STEP);
-  const R = ends ? 170 : 8, T = 14, B = 30;
+  const R = ends ? 240 : 8, T = 14, B = 30;
   const pw = W - R;
   const x = (d) => (d / TERM_DAYS) * pw;
   const y = (v) => T + (1 - v / YMAX) * (H - T - B);
@@ -105,12 +110,12 @@ function PaceLines({ presidencies, current, nowDay, W, H, ends = false }) {
       <circle cx={x(nowDay)} cy={y(current.days.length)} r={5} fill={C.now} stroke="#fff" strokeWidth={2} />
       {ends && (
         <text x={x(nowDay) + 12} y={y(current.days.length) + 5} fontSize={15} fontWeight={700} fill={C.nowText} style={halo}>
-          {`Trump, second term: ${current.days.length} so far`}
+          {`Trump since 2025: ${current.days.length} so far`}
         </text>
       )}
       {ends &&
         labels.map(({ t, at }) => (
-          <text key={t.name} x={pw + 8} y={at} fontSize={14} fill={PACE[t.name].text}>{`${paceName(t.name)} ${t.days.length.toLocaleString("en-US")}`}</text>
+          <text key={t.name} x={pw + 8} y={at} fontSize={14} fill={PACE[t.name].text}>{`${paceName(t)}: ${t.days.length.toLocaleString("en-US")}`}</text>
         ))}
       {ends && (
         <text x={pw - 4} y={y(YMAX / 60)} fontSize={14} fill={C.otherText} textAnchor="end" style={halo}>
