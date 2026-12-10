@@ -4,12 +4,12 @@ export const INSIGHTS = [
   {
     slug: "executive-orders",
     // 70 characters at most, so it fits two lines on a phone; the ranking is in the lede.
-    title: "Executive orders per year in office, by US president",
-    summary: "Trump's second term so far averages 160 orders a year, the highest rate since Franklin Roosevelt. His first term ranks 16th.",
+    title: "Executive orders signed by US presidents",
+    summary: "After 669 days, Trump's second term has signed 293 executive orders. Only Franklin Roosevelt and Harry Truman had signed more by then.",
     seoTitle: "How Many Executive Orders Has Trump Signed? Second Term vs Past Presidents",
-    seoDescription: "Trump signed 293 executive orders in the first 22 months of his second term, more than any president in a full four-year term since 1997, by Federal Register data. 229 came in his first year back.",
+    seoDescription: "Trump signed 293 executive orders in the first 669 days of his second term. Only Franklin Roosevelt and Harry Truman signed more in the same time, by Federal Register and American Presidency Project data.",
     // The banner under the navigation on every other page, until the date given.
-    announce: { text: "160 executive orders a year so far, the highest rate since Franklin Roosevelt", until: "2027-01-31" },
+    announce: { text: "293 executive orders in 669 days, behind only Roosevelt and Truman", until: "2027-01-31" },
   },
   {
     slug: "trump-trades",

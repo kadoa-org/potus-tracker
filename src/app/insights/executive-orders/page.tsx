@@ -32,7 +32,6 @@ type Month = { month: string; count: number };
 type President = { name: string; party: string; orders: number; years: number };
 type Classified = { topic: string; p: number; revokes: number[]; amends: number[] };
 
-const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] ?? "th"}`;
 const monthName = (m: string) =>
   new Date(`${m}-01`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
 const date = (iso: string) =>
@@ -65,11 +64,6 @@ export default function ExecutiveOrdersPage() {
   };
   const trump = people.find((p) => p.name === "Donald J. Trump")!;
   const ahead = people.filter((p) => p.orders > trump.orders).at(-1)!;
-  const now2 = presidents.find((p) => p.name === "Donald J. Trump - II")!;
-  const now1 = presidents.find((p) => p.name === "Donald J. Trump - I")!;
-  const rateRank = (p: President) => presidents.filter((q) => perYear(q) > perYear(p)).length + 1;
-  // Presidents with a faster pace than the current term, in order of office; the last is the most recent one.
-  const faster = presidents.filter((p) => p !== now2 && perYear(p) > perYear(now2));
   // Each order's policy area, from scripts/executive-order-topics.mjs. An order without one fails the build, so a
   // data refresh cannot ship unclassified orders.
   const classified = topics as Record<string, Classified>;
@@ -118,9 +112,9 @@ export default function ExecutiveOrdersPage() {
       <div className="title-block">
         <h1 className="dk-h1">{insight.title}</h1>
         <p className="lede">
-          Trump&apos;s second term so far averages {Math.round(perYear(now2))} a year, the highest rate since{" "}
-          {surname(faster.at(-1)!.name)}. His first term ranks {ordinal(rateRank(now1))} of {presidents.length} presidencies.
-          Counted to {history.through}.
+          After {nowDay} days, Trump&apos;s second term has signed {now} executive orders.{" "}
+          {aheadAtSameDay.length ? <>Only {aheadAtSameDay.map((p) => p.name).join(" and ")} had signed more by the same point.</> : <>No president since 1933 had signed more by the same point.</>}{" "}
+          Counted to {date(data.latest)}.
         </p>
       </div>
 

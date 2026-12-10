@@ -7,7 +7,8 @@ import { INSIGHTS } from '../src/lib/insights.js';
 import { nightsByCategory } from '../src/lib/travel.js';
 import { loadTravel } from '../src/lib/travelData.js';
 import trades from '../src/data/trump-trades.json' with { type: 'json' };
-import history from '../src/data/executive-orders-presidents.json' with { type: 'json' };
+import orders from '../src/data/executive-orders.json' with { type: 'json' };
+import pace from '../src/data/executive-orders-pace.json' with { type: 'json' };
 
 const out = (slug) => join(resolve(import.meta.dirname, '..'), 'public/og', `${slug}.png`);
 const title = (slug) => INSIGHTS.find((i) => i.slug === slug).title;
@@ -26,21 +27,18 @@ images.push({
   ],
 });
 
-// ExecutiveOrderCharts.jsx colours: second term vermilion, first term blue.
+// ExecutiveOrderCharts.jsx colour for the current term.
 const NOW = '#D55E00';
-// The page's lead chart: executive orders per year in office, the top eight presidencies, the current term in the
-// page's vermilion. Rates from the American Presidency Project, as on the page.
-const rate = (p) => p.orders / p.years;
-const ordinal = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' })[n % 10] ?? 'th'}`;
-const ranked = history.presidents.filter((p) => p.years).sort((a, b) => rate(b) - rate(a));
-const label = (name) => name.replace(/^Donald J\. Trump - II$/, 'Trump, 2nd term').replace(/^William Howard Taft$/, 'William H. Taft');
+// The page's lead chart: executive orders signed by day in office. The card ranks every presidency since 1933 at the
+// current term's day, the current term in the page's vermilion.
+const nowTerm = orders.terms.at(-1);
+const nowDay = Math.round((Date.parse(orders.latest) - Date.parse(nowTerm.start)) / 86_400_000);
+const byDay = [...pace.presidencies.map((p) => ({ name: p.name, n: p.days.filter((d) => d <= nowDay).length })), { name: 'Trump, second term', n: nowTerm.days.length, now: true }]
+  .sort((a, b) => b.n - a.n);
 images.push({
-  out: out('executive-orders'), title: title('executive-orders'), source: 'American Presidency Project',
-  key: `Trump's second term so far ranks ${ordinal(ranked.findIndex((p) => p.name === 'Donald J. Trump - II') + 1)} of ${ranked.length}.`,
-  rows: ranked.slice(0, 8).map((p) => {
-    const now = p.name === 'Donald J. Trump - II';
-    return { label: label(p.name), value: rate(p), text: `${Math.round(rate(p))}${now ? ' so far' : ''}`, strong: now, colour: now ? NOW : undefined };
-  }),
+  out: out('executive-orders'), title: title('executive-orders'), source: 'American Presidency Project, Federal Register',
+  key: `Executive orders signed in the first ${nowDay} days in office.`,
+  rows: byDay.slice(0, 8).map((p) => ({ label: p.name, value: p.n, text: fmt(p.n), strong: p.now, colour: p.now ? NOW : undefined })),
 });
 
 const travel = await loadTravel();
