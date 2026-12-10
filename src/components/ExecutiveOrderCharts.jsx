@@ -23,7 +23,7 @@ function Legend({ items }) {
 
 // Orders signed by day in office: the first four years of every presidency since 1933, plus the current term to the
 // latest order. Named lines get their own Okabe-Ito colour, with the name where the line ends; the rest are one grey
-// pack. Roosevelt's line is cut off at the top of the scale, and his label gives his real total.
+// pack. The scale runs to Roosevelt's total, so every line is drawn in full.
 const PACE = {
   "Franklin Roosevelt": { line: "#009E73", text: "#00785A" },
   "Harry Truman": { line: "#0072B2", text: "#0072B2" },
@@ -40,11 +40,11 @@ export function OrdersByDay({ presidencies, current, latest }) {
   const named = presidencies.filter((t) => PACE[t.name]);
   return (
     <figure className="m-0">
-      <div className="hidden sm:block"><PaceLines presidencies={presidencies} current={current} nowDay={nowDay} W={860} H={460} ends /></div>
+      <div className="hidden sm:block"><PaceLines presidencies={presidencies} current={current} nowDay={nowDay} W={860} H={600} ends /></div>
       <div className="sm:hidden">
-        <PaceLines presidencies={presidencies} current={current} nowDay={nowDay} W={320} H={300} />
+        <PaceLines presidencies={presidencies} current={current} nowDay={nowDay} W={320} H={380} />
         <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[15px]">
-          {[{ name: "Trump, second term", colour: C.now, text: C.nowText, v: `${current.days.length} so far` }, ...named.map((t) => ({ name: paceName(t.name), colour: PACE[t.name].line, text: PACE[t.name].text, v: t.days.length >= 600 ? `${t.days.length.toLocaleString("en-US")} in four years` : t.days.length }))].map((it) => (
+          {[{ name: "Trump, second term", colour: C.now, text: C.nowText, v: `${current.days.length} so far` }, ...named.map((t) => ({ name: paceName(t.name), colour: PACE[t.name].line, text: PACE[t.name].text, v: t.days.length.toLocaleString("en-US") }))].map((it) => (
             <span key={it.name} className="flex items-center gap-2">
               <i className="block h-[4px] w-4 rounded-[2px]" style={{ background: it.colour }} />
               <span style={{ color: it.text }}>{it.name} {it.v}</span>
@@ -58,30 +58,31 @@ export function OrdersByDay({ presidencies, current, latest }) {
 }
 
 function PaceLines({ presidencies, current, nowDay, W, H, ends = false }) {
-  const R = ends ? 170 : 8, T = 14, B = 30, YMAX = 600;
+  const STEP = 300;
+  const YMAX = Math.ceil(Math.max(...presidencies.map((t) => t.days.length), current.days.length) / STEP) * STEP;
+  const ticks = Array.from({ length: YMAX / STEP + 1 }, (_, i) => i * STEP);
+  const R = ends ? 170 : 8, T = 14, B = 30;
   const pw = W - R;
   const x = (d) => (d / TERM_DAYS) * pw;
-  const y = (v) => T + (1 - Math.min(v, YMAX) / YMAX) * (H - T - B);
+  const y = (v) => T + (1 - v / YMAX) * (H - T - B);
   const path = (t, end) => {
     let d = `M0,${y(0)}`, n = 0;
     for (const day of t.days) {
       n++;
       d += `H${x(day).toFixed(1)}V${y(n).toFixed(1)}`;
-      if (n >= YMAX) return d; // cut off at the top of the scale; the label gives the total
     }
     return `${d}H${x(end).toFixed(1)}`;
   };
   const pack = presidencies.filter((t) => !PACE[t.name]);
   const named = presidencies.filter((t) => PACE[t.name]);
-  const cut = named.filter((t) => t.days.length >= YMAX);
-  const labels = named.filter((t) => t.days.length < YMAX).map((t) => ({ t, at: y(t.days.length) + 5 })).sort((a, b) => a.at - b.at);
+  const labels = named.map((t) => ({ t, at: y(t.days.length) + 5 })).sort((a, b) => a.at - b.at);
   for (let i = 1; i < labels.length; i++) labels[i].at = Math.max(labels[i].at, labels[i - 1].at + 17);
   const lo = Math.min(...pack.map((t) => t.days.length)), hi = Math.max(...pack.map((t) => t.days.length));
   const years = ends ? [[0, "Inauguration"], [365, "1 year"], [730, "2 years"], [1096, "3 years"], [TERM_DAYS, "4 years"]] : [[0, "Inauguration"], [730, "2 years"], [TERM_DAYS, "4 years"]];
   const halo = { paintOrder: "stroke", stroke: "#fff", strokeWidth: 4, strokeLinejoin: "round" };
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label="Executive orders signed by day in office, each presidency's first four years since 1933">
-      {[0, 100, 200, 300, 400, 500, 600].map((v) => (
+      {ticks.map((v) => (
         <line key={v} x1={0} x2={pw} y1={y(v)} y2={y(v)} stroke={v ? "rgba(0,0,0,.08)" : "#b1b4b6"} />
       ))}
       {years.map(([d, l]) => (
@@ -108,23 +109,17 @@ function PaceLines({ presidencies, current, nowDay, W, H, ends = false }) {
         </text>
       )}
       {ends &&
-        cut.map((t) => (
-          <text key={t.name} x={x(t.days[YMAX - 1]) + 6} y={y(YMAX) + 16} fontSize={14} fill={PACE[t.name].text} style={halo}>
-            {`${t.name}, ${t.days.length.toLocaleString("en-US")} in four years (line cut off)`}
-          </text>
-        ))}
-      {ends &&
         labels.map(({ t, at }) => (
-          <text key={t.name} x={pw + 8} y={at} fontSize={14} fill={PACE[t.name].text}>{`${paceName(t.name)} ${t.days.length}`}</text>
+          <text key={t.name} x={pw + 8} y={at} fontSize={14} fill={PACE[t.name].text}>{`${paceName(t.name)} ${t.days.length.toLocaleString("en-US")}`}</text>
         ))}
       {ends && (
-        <text x={pw - 4} y={y(60)} fontSize={14} fill={C.otherText} textAnchor="end" style={halo}>
+        <text x={pw - 4} y={y(YMAX / 60)} fontSize={14} fill={C.otherText} textAnchor="end" style={halo}>
           {`Grey: ${pack.length} other presidencies, ${lo} to ${hi} orders at the end`}
         </text>
       )}
       {/* y tick labels last, over the lines: the steep early climbs cross the left edge */}
-      {[100, 200, 300, 400, 500, 600].map((v) => (
-        <text key={v} x={0} y={y(v) - 5} fontSize={14} fill={C.muted} style={halo}>{v === 600 ? "600 orders" : v}</text>
+      {ticks.slice(1).map((v) => (
+        <text key={v} x={0} y={y(v) - 5} fontSize={14} fill={C.muted} style={halo}>{v === YMAX ? `${v.toLocaleString("en-US")} orders` : v.toLocaleString("en-US")}</text>
       ))}
     </svg>
   );
