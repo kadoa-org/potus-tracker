@@ -32,7 +32,6 @@ type President = { name: string; party: string; orders: number; years: number };
 type Classified = { topic: string; p: number; revokes: number[]; amends: number[] };
 
 const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] ?? "th"}`;
-const MULTIPLE: Record<number, string> = { 2: "twice", 3: "three times", 4: "four times" };
 const monthName = (m: string) =>
   new Date(`${m}-01`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
 const date = (iso: string) =>
@@ -120,16 +119,58 @@ export default function ExecutiveOrdersPage() {
       <div className="title-block">
         <h1 className="dk-h1">{insight.title}</h1>
         <p className="lede">
-          That is almost {MULTIPLE[Math.round(now / nextBest)]} as many as any president since 1997 at the same point in office:{" "}
-          {runnerUp.name} had signed {nextBest}. Counted to {date(data.latest)}.
+          Trump&apos;s second term so far averages {Math.round(perYear(now2))} a year, the highest rate since{" "}
+          {surname(faster.at(-1)!.name)}. His first term ranks {ordinal(rateRank(now1))} of {presidents.length} presidencies.
+          Counted to {history.through}.
         </p>
+      </div>
+
+      <div className="nights-card">
+        <ChartCard
+          id="by-president"
+          title="Executive orders by president since Washington"
+          description={`Orders signed divided by years in office; non-consecutive terms are shown separately. Across both terms Trump has signed ${trump.orders}, the most since ${surname(ahead.name)}.`}
+          date={`George Washington to ${history.through}`}
+          tabs={[
+            { label: "Per year in office", short: "Per year", content: <PresidentOrders presidents={presidents} perYear /> },
+            { label: "Total", content: <PresidentOrders presidents={presidents} /> },
+            {
+              label: "Tabular data",
+              short: "Tabular",
+              scroll: true,
+              content: (
+                <DataTable
+                  rows={presidents}
+                  rowKey={(p: President) => p.name}
+                  columns={[
+                    { key: "name", header: "President", render: (p: President) => presidentLabel(p.name) },
+                    { key: "orders", header: "Executive orders", align: "right", render: (p: President) => p.orders.toLocaleString("en-US") },
+                    { key: "years", header: "Years in office", align: "right", render: (p: President) => p.years },
+                    { key: "rate", header: "Per year", align: "right", render: (p: President) => (p.years ? perYear(p).toFixed(1) : "") },
+                  ]}
+                />
+              ),
+            },
+            {
+              label: "Download",
+              content: (
+                <CsvDownload
+                  intro="Executive orders by president as a CSV, from the American Presidency Project."
+                  file="executive-orders-by-president.csv"
+                  header={["president", "party", "executive_orders", "years_in_office", "per_year"]}
+                  rows={presidents.map((p) => [presidentLabel(p.name), p.party, p.orders, p.years, p.years ? perYear(p).toFixed(1) : ""])}
+                />
+              ),
+            },
+          ]}
+        />
       </div>
 
       <div className="nights-card">
         <ChartCard
           id="by-term"
           title={`${now} orders in ${monthsIn} months, more than any four-year term since 1997`}
-          description="Executive orders signed since inauguration, each term since Clinton's second."
+          description={`Executive orders signed since inauguration, each term since Clinton's second. ${runnerUp.name} had signed ${nextBest} by the same point.`}
           date={`1997 to ${date(data.latest)}`}
           tabs={[
             { label: "Chart", content: <OrdersByTerm terms={terms} latest={data.latest} /> },
@@ -284,46 +325,6 @@ export default function ExecutiveOrdersPage() {
         />
       </div>
 
-      <div className="nights-card">
-        <ChartCard
-          id="by-president"
-          title="Executive orders by president since Washington"
-          description={`Trump's second term so far has the highest rate since ${surname(faster.at(-1)!.name)}, and his first term ranks ${ordinal(rateRank(now1))} of ${presidents.length}. Across both terms he has signed ${trump.orders}, the most since ${surname(ahead.name)}.`}
-          date={`George Washington to ${history.through}`}
-          tabs={[
-            { label: "Per year in office", short: "Per year", content: <PresidentOrders presidents={presidents} perYear /> },
-            { label: "Total", content: <PresidentOrders presidents={presidents} /> },
-            {
-              label: "Tabular data",
-              short: "Tabular",
-              scroll: true,
-              content: (
-                <DataTable
-                  rows={presidents}
-                  rowKey={(p: President) => p.name}
-                  columns={[
-                    { key: "name", header: "President", render: (p: President) => presidentLabel(p.name) },
-                    { key: "orders", header: "Executive orders", align: "right", render: (p: President) => p.orders.toLocaleString("en-US") },
-                    { key: "years", header: "Years in office", align: "right", render: (p: President) => p.years },
-                    { key: "rate", header: "Per year", align: "right", render: (p: President) => (p.years ? perYear(p).toFixed(1) : "") },
-                  ]}
-                />
-              ),
-            },
-            {
-              label: "Download",
-              content: (
-                <CsvDownload
-                  intro="Executive orders by president as a CSV, from the American Presidency Project."
-                  file="executive-orders-by-president.csv"
-                  header={["president", "party", "executive_orders", "years_in_office", "per_year"]}
-                  rows={presidents.map((p) => [presidentLabel(p.name), p.party, p.orders, p.years, p.years ? perYear(p).toFixed(1) : ""])}
-                />
-              ),
-            },
-          ]}
-        />
-      </div>
 
       <div className="nights-card">
         <ChartCard
