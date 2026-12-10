@@ -126,6 +126,45 @@ export default function ExecutiveOrdersPage() {
 
       <div className="nights-card">
         <ChartCard
+          id="by-term"
+          title="Executive orders signed by day in office, US presidents since 1933"
+          description={`After ${nowDay} days, Trump's second term has signed ${now}. ${aheadAtSameDay.length ? `Only ${aheadAtSameDay.map((p) => p.name).join(" and ")} had signed more by then.` : "No president since 1933 had signed more by then."} Each line is a presidency's first four years.`}
+          date={`1933 to ${date(data.latest)}`}
+          tabs={[
+            { label: "Chart", content: <OrdersByDay presidencies={presidencies} current={current} latest={data.latest} /> },
+            {
+              label: "Tabular data",
+              short: "Tabular",
+              scroll: true,
+              content: (
+                <DataTable
+                  rows={rows}
+                  rowKey={(r: (typeof rows)[number]) => r.name}
+                  columns={[
+                    { key: "name", header: "President", render: (r: (typeof rows)[number]) => r.name },
+                    { key: "sameDay", header: `By day ${nowDay} in office`, align: "right", render: (r: (typeof rows)[number]) => r.sameDay },
+                    { key: "total", header: "First four years", align: "right", render: (r: (typeof rows)[number]) => r.total ?? "in office" },
+                  ]}
+                />
+              ),
+            },
+            {
+              label: "Download",
+              content: (
+                <CsvDownload
+                  intro="Executive orders per presidency since 1933 as a CSV: the count at the same point in office and the total in the first four years."
+                  file="executive-orders-by-day-in-office.csv"
+                  header={["president", `by_day_${nowDay}`, "first_four_years"]}
+                  rows={rows.map((r) => [r.name, r.sameDay, r.total ?? ""])}
+                />
+              ),
+            },
+          ]}
+        />
+      </div>
+
+      <div className="nights-card">
+        <ChartCard
           id="by-president"
           title="Executive orders by president since Washington"
           description={`Orders signed divided by years in office; non-consecutive terms are shown separately. Across both terms Trump has signed ${trump.orders}, the most since ${surname(ahead.name)}.`}
@@ -158,45 +197,6 @@ export default function ExecutiveOrdersPage() {
                   file="executive-orders-by-president.csv"
                   header={["president", "party", "executive_orders", "years_in_office", "per_year"]}
                   rows={presidents.map((p) => [presidentLabel(p.name), p.party, p.orders, p.years, p.years ? perYear(p).toFixed(1) : ""])}
-                />
-              ),
-            },
-          ]}
-        />
-      </div>
-
-      <div className="nights-card">
-        <ChartCard
-          id="by-term"
-          title="Executive orders signed by day in office, US presidents since 1933"
-          description={`After ${nowDay} days, Trump's second term has signed ${now}. ${aheadAtSameDay.length ? `Only ${aheadAtSameDay.map((p) => p.name).join(" and ")} had signed more by then.` : "No president since 1933 had signed more by then."} Each line is a presidency's first four years.`}
-          date={`1933 to ${date(data.latest)}`}
-          tabs={[
-            { label: "Chart", content: <OrdersByDay presidencies={presidencies} current={current} latest={data.latest} /> },
-            {
-              label: "Tabular data",
-              short: "Tabular",
-              scroll: true,
-              content: (
-                <DataTable
-                  rows={rows}
-                  rowKey={(r: (typeof rows)[number]) => r.name}
-                  columns={[
-                    { key: "name", header: "President", render: (r: (typeof rows)[number]) => r.name },
-                    { key: "sameDay", header: `By day ${nowDay} in office`, align: "right", render: (r: (typeof rows)[number]) => r.sameDay },
-                    { key: "total", header: "First four years", align: "right", render: (r: (typeof rows)[number]) => r.total ?? "in office" },
-                  ]}
-                />
-              ),
-            },
-            {
-              label: "Download",
-              content: (
-                <CsvDownload
-                  intro="Executive orders per presidency since 1933 as a CSV: the count at the same point in office and the total in the first four years."
-                  file="executive-orders-by-day-in-office.csv"
-                  header={["president", `by_day_${nowDay}`, "first_four_years"]}
-                  rows={rows.map((r) => [r.name, r.sameDay, r.total ?? ""])}
                 />
               ),
             },
