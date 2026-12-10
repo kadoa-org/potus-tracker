@@ -285,7 +285,7 @@ export default function ExecutiveOrdersPage() {
         <ChartCard
           id="by-president"
           title="Executive orders by president since Washington"
-          description={`Trump has signed ${trump.orders} across both terms so far, the most since ${surname(ahead.name)}. His second term, at ${Math.round(perYear(now2))} a year, is the fastest since ${surname(faster.at(-1)!.name)}.`}
+          description={`Trump has signed ${trump.orders} across both terms so far, the most since ${surname(ahead.name)}. His second term averages ${Math.round(perYear(now2))} a year, the fastest since ${surname(faster.at(-1)!.name)}, but ${firstYear} came in its first year and about ${Math.round((since / sinceMonths) * 12)} a year since.`}
           date={`George Washington to ${history.through}`}
           tabs={[
             { label: "Total", content: <PresidentOrders presidents={presidents} /> },
