@@ -9,7 +9,7 @@ export const INSIGHTS = [
     seoTitle: "How Many Executive Orders Has Trump Signed? Second Term vs Past Presidents",
     seoDescription: "Trump signed 293 executive orders in the first 22 months of his second term, more than any president in a full four-year term since 1997, by Federal Register data. 229 came in his first year back.",
     // The banner under the navigation on every other page, until the date given.
-    announce: { text: "Trump has signed 293 executive orders in 22 months", until: "2027-01-31" },
+    announce: { text: "160 executive orders a year so far, the highest rate since Franklin Roosevelt", until: "2027-01-31" },
   },
   {
     slug: "trump-trades",

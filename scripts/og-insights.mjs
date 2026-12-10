@@ -7,7 +7,7 @@ import { INSIGHTS } from '../src/lib/insights.js';
 import { nightsByCategory } from '../src/lib/travel.js';
 import { loadTravel } from '../src/lib/travelData.js';
 import trades from '../src/data/trump-trades.json' with { type: 'json' };
-import orders from '../src/data/executive-orders.json' with { type: 'json' };
+import history from '../src/data/executive-orders-presidents.json' with { type: 'json' };
 
 const out = (slug) => join(resolve(import.meta.dirname, '..'), 'public/og', `${slug}.png`);
 const title = (slug) => INSIGHTS.find((i) => i.slug === slug).title;
@@ -28,18 +28,19 @@ images.push({
 
 // ExecutiveOrderCharts.jsx colours: second term vermilion, first term blue.
 const NOW = '#D55E00';
-// Counted at the same point in office as the title says: day N of each term, N = days since 20 Jan 2025.
-const terms = orders.terms;
-const nowDay = Math.round((Date.parse(orders.latest) - Date.parse(terms.at(-1).start)) / 86_400_000);
-const byNow = (name) => terms.find((x) => x.name === name).days.filter((d) => d <= nowDay).length;
+// The page's lead chart: executive orders per year in office, the top eight presidencies, the current term in the
+// page's vermilion. Rates from the American Presidency Project, as on the page.
+const rate = (p) => p.orders / p.years;
+const ordinal = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' })[n % 10] ?? 'th'}`;
+const ranked = history.presidents.filter((p) => p.years).sort((a, b) => rate(b) - rate(a));
+const label = (name) => name.replace(/^Donald J\. Trump - II$/, 'Trump, 2nd term').replace(/^William Howard Taft$/, 'William H. Taft');
 images.push({
-  out: out('executive-orders'), title: title('executive-orders'), source: 'Federal Register',
-  key: `Executive orders signed in the first ${fmt(nowDay)} days of each term.`,
-  figures: [
-    { value: fmt(byNow('Trump, 2nd term')), label: 'Trump, second term', colour: NOW },
-    { value: fmt(byNow('Biden')), label: 'Biden' },
-    { value: fmt(byNow('Trump, 1st term')), label: 'Trump, first term', colour: TRUMP },
-  ],
+  out: out('executive-orders'), title: title('executive-orders'), source: 'American Presidency Project',
+  key: `Trump's second term so far ranks ${ordinal(ranked.findIndex((p) => p.name === 'Donald J. Trump - II') + 1)} of ${ranked.length}.`,
+  rows: ranked.slice(0, 8).map((p) => {
+    const now = p.name === 'Donald J. Trump - II';
+    return { label: label(p.name), value: rate(p), text: `${Math.round(rate(p))}${now ? ' so far' : ''}`, strong: now, colour: now ? NOW : undefined };
+  }),
 });
 
 const travel = await loadTravel();
