@@ -82,8 +82,8 @@ export function Schedule({ initial }) {
       </WhereNow>
 
       <section className="dk-section today-schedule">
-        <SectionHeading title={`Today, ${dayLabel(today)}`} description="All times Eastern (ET)." />
-        {count ? <ScheduleTimeline events={days.today} /> : <div className="dk-empty">No events scheduled today.</div>}
+        <SectionHeading title={`Today, ${dayLabel(today)}`} />
+        {count ? <ScheduleTimeline events={days.today} clock={clock} location={location} /> : <div className="dk-empty">No events scheduled today.</div>}
       </section>
 
       {/* The map fills its panel edge to edge (globals.css). */}

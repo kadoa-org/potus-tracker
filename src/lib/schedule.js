@@ -98,3 +98,25 @@ export function easternIso(stored) {
   const offset = [4, 5].find((h) => easternNow(new Date(asUtc + h * 3.6e6)) === wall.slice(0, 16)) ?? 5;
   return `${wall}-0${offset}:00`;
 }
+
+// A stored Eastern time on the reader's clock: "2:00pm", with the weekday when it falls on another day there
+// ("Wed 1:00am"), or null when the reader's clock shows the same time as Washington's.
+export function localTime(stored, timeZone) {
+  const wall = String(stored).slice(0, 16);
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", { timeZone, weekday: "short", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+      .formatToParts(new Date(easternIso(`${wall}:00`)))
+      .map((p) => [p.type, p.value]),
+  );
+  const local = `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
+  if (local === wall) return null;
+  const time = govTime(local) ?? "12:00am";
+  return local.slice(0, 10) === wall.slice(0, 10) ? time : `${parts.weekday} ${time}`;
+}
+
+// Where "now" belongs in a day's events: before the first one with a known time that has not started, otherwise after
+// the last one with a known time. Events without a time stay at the end.
+export function nowIndex(events, clock) {
+  const next = events.findIndex((e) => eventTimeLabel(e.time) && isUpcoming(e, clock));
+  return next >= 0 ? next : events.findLastIndex((e) => eventTimeLabel(e.time)) + 1;
+}

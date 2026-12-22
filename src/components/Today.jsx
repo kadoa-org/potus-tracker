@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { etDay, govDate, govDateTime } from "../lib/feed";
 import { cleanEventTitle, dayLabel, eventTimeLabel, govTime, isUpcoming, splitDays } from "../lib/schedule";
+import { stepAt } from "../lib/whereabouts";
 import { ScheduleTimeline } from "./ScheduleTimeline.jsx";
 import { KeyFigures, SectionHeading } from "../kit";
 import { CATEGORY_LABEL } from "./Impact.jsx";
@@ -120,14 +121,13 @@ export function Today({ initial }) {
         <section className="dk-section today-schedule">
           <SectionHeading
             title="Today's schedule"
-            description="All times Eastern (ET)."
             right={<More href="/schedule">Full schedule</More>}
           />
           {todaysEvents.length === 0 ? (
             <div className="dk-empty">No events scheduled today.</div>
           ) : (
             <>
-              <ScheduleTimeline events={scheduleView.events} compact />
+              <ScheduleTimeline events={scheduleView.events} compact clock={clock} location={stepAt(steps, clock)} />
               {scheduleView.hidden > 0 && (
                 <p className="mt-3 text-[16px]">
                   <Link href="/schedule" className="dk-link">

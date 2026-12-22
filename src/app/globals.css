@@ -199,6 +199,10 @@ main {
 .dwp-timeline__item::before { content: ""; position: absolute; top: 8px; left: -1px; width: 11px; border-top: 3px solid #1d70b8; }
 .dwp-timeline__item:last-of-type::after { content: ""; position: absolute; bottom: -10px; left: -7px; width: 11px; border-top: 3px solid #1d70b8; }
 @media (max-width: 48.0525em) { .dwp-timeline__item { padding-top: 2px; } }
+/* "Now" on today's schedule: a filled dot on the rule instead of a tick. */
+.dwp-timeline__item--now::before { top: 11px; left: -9px; width: 15px; height: 15px; border: 0; border-radius: 50%; background: #1d70b8; }
+.dwp-timeline__item--now strong { color: #1d70b8; }
+.dwp-timeline__local { color: var(--dk-gov-secondary); white-space: nowrap; }
 .dwp-timeline__datetime { font-weight: 400; font-size: 1rem; line-height: 1.25; margin: 0 0 5px; }
 .dwp-timeline__heading { font-weight: 700; font-size: 1.1875rem; line-height: 1.3157894737; margin: 0 0 5px; }
 .dwp-timeline__by-line { font-weight: 400; font-size: 1rem; line-height: 1.25; margin: 0 0 15px; }

@@ -9,9 +9,9 @@ import { stepAt, whereSentence } from "../lib/whereabouts";
  * the reader's clock.
  */
 export function useEasternClock(initial) {
-  const [clock, seasternNow] = useState(initial);
+  const [clock, setClock] = useState(initial);
   useEffect(() => {
-    const tick = () => seasternNow(easternNow());
+    const tick = () => setClock(easternNow());
     tick();
     const timer = setInterval(tick, 30_000);
     return () => clearInterval(timer);

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { easternIso, easternNow, govTime, inDayOrder, isUpcoming, mergeDuplicateEvents, splitDays } from "./schedule";
+import { easternIso, easternNow, govTime, inDayOrder, isUpcoming, localTime, mergeDuplicateEvents, nowIndex, splitDays } from "./schedule";
 
 describe("mergeDuplicateEvents", () => {
   const game = "The President attends the University of Tennessee vs. University of Texas College Football Game";
@@ -75,4 +75,28 @@ describe("inDayOrder", () => {
     expect(inDayOrder(rows).map((e) => e.id)).toEqual(["eight", "noon", "tbd"]);
     expect(govTime("2026-09-26T08:05:00+00:00")).toBe("8:05am");
   });
+});
+
+describe("localTime", () => {
+  test("shows the reader's clock, with the weekday when their day differs", () => {
+    expect(localTime("2026-12-22T08:00:00+00:00", "Europe/Zurich")).toBe("2:00pm");
+    expect(localTime("2026-12-22T19:00:00+00:00", "Europe/Zurich")).toBe("Wed 1:00am");
+    expect(localTime("2026-12-22T01:00:00+00:00", "America/Los_Angeles")).toBe("Mon 10:00pm");
+    expect(localTime("2026-12-22T18:00:00+00:00", "Europe/Zurich")).toBe("Wed 12:00am");
+  });
+  test("follows both clocks in the weeks when only one has changed to daylight saving time", () => {
+    expect(localTime("2026-03-15T08:00:00+00:00", "Europe/Zurich")).toBe("1:00pm");
+  });
+  test("is empty when the reader's clock agrees with Washington's", () => {
+    expect(localTime("2026-12-22T08:00:00+00:00", "America/New_York")).toBeNull();
+    expect(localTime("2026-12-22T08:00:00+00:00", "America/Toronto")).toBeNull();
+  });
+});
+
+test("nowIndex sits between past and coming events, and before those without a time", () => {
+  const events = ["08:00", "09:00", "15:30", "00:00"].map((t) => ({ time: `2026-12-22T${t}:00+00:00` }));
+  expect(nowIndex(events, "2026-12-22T02:45")).toBe(0);
+  expect(nowIndex(events, "2026-12-22T12:00")).toBe(2);
+  expect(nowIndex(events, "2026-12-22T21:00")).toBe(3);
+  expect(nowIndex([], "2026-12-22T21:00")).toBe(0);
 });
