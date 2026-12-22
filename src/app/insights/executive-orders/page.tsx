@@ -3,7 +3,7 @@ import { CsvDownload } from "@/components/CsvDownload";
 import { byPerson, monthLabel, OrdersByDay, OrdersByMonth, presidentLabel, RevokedByNext } from "@/components/ExecutiveOrderCharts";
 import { PresidentOrders } from "@/components/PresidentOrders";
 import { ChartCard, DataTable, SectionHeading } from "@/kit";
-import { insightBySlug } from "@/lib/insights";
+import { articleLd, insightBySlug } from "@/lib/insights";
 import { share } from "@/lib/share";
 import { ExecutiveOrderExplorer } from "@/components/ExecutiveOrderExplorer";
 import { TopicShares } from "@/components/TopicShares";
@@ -109,6 +109,7 @@ export default function ExecutiveOrdersPage() {
 
   return (
     <main>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(articleLd(insight)) }} />
       <div className="title-block">
         <h1 className="dk-h1">{insight.title}</h1>
         <p className="lede">

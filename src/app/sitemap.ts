@@ -1,20 +1,32 @@
 import type { MetadataRoute } from "next";
+import { loadTruth, newsUpdated } from "@/lib/feedData";
+import { INSIGHTS } from "@/lib/insights";
+import { loadSchedule } from "@/lib/scheduleData";
+import { addDays, etDate } from "@/lib/travel";
 
 const BASE = "https://www.kadoa.com/potus";
+export const revalidate = 3600;
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  // lastModified stamps "fresh today" for crawlers; the pages update on the
-  // aggregator cadence so a per-build date is accurate enough.
-  const lastModified = new Date();
+// lastmod is the change date of a page's data: when the newest event, post or release came in, or an article's own
+// date. The travel map gains a night every morning. An article whose canonical copy is on another site is left out.
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const [schedule, truth, whitehouse] = await Promise.all([
+    loadSchedule().then((s) => s.updated),
+    loadTruth({ limit: 1 }).then((t) => t.data[0]?.timestamp),
+    newsUpdated(),
+  ]);
+  const newest = [schedule, truth, whitehouse].filter(Boolean).map((d) => new Date(d!)).sort((a, b) => b.getTime() - a.getTime())[0];
+  const insights = INSIGHTS.filter((i) => !i.canonical).map((i) => ({
+    url: `${BASE}/insights/${i.slug}`,
+    lastModified: i.slug === "travel-map" ? addDays(etDate(), -1) : (i.updated ?? i.published),
+  }));
   return [
-    { url: BASE, lastModified, changeFrequency: "hourly", priority: 1 },
-    { url: `${BASE}/schedule`, lastModified, changeFrequency: "hourly", priority: 0.9 },
-    { url: `${BASE}/truth`, lastModified, changeFrequency: "hourly", priority: 0.9 },
-    { url: `${BASE}/whitehouse`, lastModified, changeFrequency: "hourly", priority: 0.8 },
-    { url: `${BASE}/insights`, lastModified, changeFrequency: "weekly", priority: 0.6 },
-    { url: `${BASE}/insights/travel-map`, lastModified, changeFrequency: "daily", priority: 0.8 },
-    { url: `${BASE}/insights/executive-orders`, lastModified, changeFrequency: "weekly", priority: 0.8 },
-    { url: `${BASE}/insights/trump-trades`, lastModified, changeFrequency: "monthly", priority: 0.8 },
-    { url: `${BASE}/about`, lastModified, changeFrequency: "monthly", priority: 0.5 },
+    { url: BASE, lastModified: newest },
+    { url: `${BASE}/schedule`, lastModified: schedule ?? undefined },
+    { url: `${BASE}/truth`, lastModified: truth },
+    { url: `${BASE}/whitehouse`, lastModified: whitehouse },
+    { url: `${BASE}/insights`, lastModified: INSIGHTS.map((i) => i.updated ?? i.published).sort().at(-1) },
+    ...insights,
+    { url: `${BASE}/about` },
   ];
 }

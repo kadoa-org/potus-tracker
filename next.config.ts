@@ -16,6 +16,11 @@ const nextConfig: NextConfig = {
     async redirects() {
         return [{ source: '/travel', destination: '/insights/travel-map', permanent: true }];
     },
+    // Data files are for the pages and for readers' tools, not for search results.
+    async headers() {
+        const noindex = [{ key: 'X-Robots-Tag', value: 'noindex' }];
+        return [{ source: '/api/:path*', headers: noindex }, { source: '/insights.json', headers: noindex }];
+    },
     async rewrites() {
         return [
             {

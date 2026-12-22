@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { CsvDownload } from "@/components/CsvDownload";
 import { MonthlyTrades, TopStocks } from "@/components/TradeCharts";
 import { ChartCard, DataTable, SectionHeading } from "@/kit";
-import { insightBySlug } from "@/lib/insights";
+import { articleLd, insightBySlug } from "@/lib/insights";
 import { share } from "@/lib/share";
 import data from "@/data/trump-trades.json";
 
@@ -10,9 +10,6 @@ import data from "@/data/trump-trades.json";
 // traded most. The data is built in the datasets repo (services/custom/datasets/trump-trades).
 const insight = insightBySlug("trump-trades")!;
 const URL = "https://www.kadoa.com/potus/insights/trump-trades";
-// The same analysis is on the congress site, which links to it most and earns its backlinks. That copy is the
-// canonical one, so search engines rank one URL instead of splitting the signal between two.
-const CANONICAL = "https://www.kadoa.com/congress/insights/trump-trades";
 const OGE = "https://www.oge.gov/Web/OGE.nsf/Officials%20Individual%20Disclosures%20Search%20Collection?OpenForm";
 const HOUSE = "https://disclosures-clerk.house.gov/FinancialDisclosure";
 const SENATE = "https://efdsearch.senate.gov/search/";
@@ -21,7 +18,7 @@ const SENATE = "https://efdsearch.senate.gov/search/";
 export const metadata: Metadata = {
   title: insight.seoTitle,
   description: insight.seoDescription,
-  alternates: { canonical: CANONICAL },
+  alternates: { canonical: insight.canonical },
   ...share({ url: URL, title: insight.seoTitle, description: insight.seoDescription, image: "trump-trades" }),
 };
 
@@ -36,6 +33,7 @@ export default function TrumpTradesPage() {
   const { totals, months, mix } = data;
   return (
     <main>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(articleLd(insight)) }} />
       <div className="title-block">
         <h1 className="dk-h1">{insight.title}</h1>
         <p className="lede">

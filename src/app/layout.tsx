@@ -7,9 +7,9 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.kadoa.com/potus"),
-  title: "POTUS Tracker - Real-Time Presidential News",
+  title: "POTUS Tracker: Trump's Location, Schedule and Posts",
   description:
-    "Track the President's location, schedule, Truth Social posts, and White House news in real-time. Get instant alerts on presidential activities.",
+    "President Trump's location, public schedule, Truth Social posts and White House releases, updated through the day.",
   authors: [{ name: "Kadoa.com" }],
   creator: "Kadoa.com",
   publisher: "Kadoa.com",
@@ -23,13 +23,10 @@ export const metadata: Metadata = {
   },
   ...share({
     url: "https://www.kadoa.com/potus",
-    title: "POTUS Tracker - Real-Time Presidential News",
-    description: "Track the President's location, schedule, Truth Social posts, and White House news in real-time.",
+    title: "POTUS Tracker: Trump's Location, Schedule and Posts",
+    description: "President Trump's location, public schedule, Truth Social posts and White House releases, updated through the day.",
     image: "home",
   }),
-  alternates: {
-    canonical: "https://www.kadoa.com/potus",
-  },
   icons: {
     icon: "/potus/favicon.svg",
     shortcut: "/potus/favicon.svg",
@@ -65,6 +62,8 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet" />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+        {/* Visit measurement, the same file on every Kadoa dataset site; it does nothing outside www.kadoa.com. */}
+        <script defer src="/potus/visit.js" />
       </head>
       <body>
         <div className="w-full min-h-[100dvh] flex flex-col bg-white">
