@@ -133,7 +133,7 @@ export function TravelGlobe({ places, flights, to, now = null, compact = false, 
     const resize = () => {
       const w = wrap.current.clientWidth;
       width = compact ? w : Math.min(w, 760);
-      height = compact ? (w < 640 ? 240 : 320) : width;
+      height = compact ? (w >= 640 ? 320 : window.innerWidth >= 900 ? 400 : 240) : width; // tall beside the events, short on a phone
       const dpr = window.devicePixelRatio || 1;
       el.width = width * dpr;
       el.height = height * dpr;

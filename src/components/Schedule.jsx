@@ -15,7 +15,7 @@ const REFRESH_MS = 5 * 60 * 1000;
 
 // The same globe as the Travel page, zoomed in on where he is now with the last two weeks of flights.
 const loadGlobe = () => import("./TravelGlobe").then((mod) => mod.TravelGlobe);
-const MapSkeleton = () => <div className="h-[240px] w-full animate-pulse bg-[#e5e6e7] sm:h-[320px]" aria-label="Loading map" />;
+const MapSkeleton = () => <div className="h-[240px] w-full animate-pulse bg-[#e5e6e7] min-[640px]:h-[320px] min-[900px]:h-[400px]" aria-label="Loading map" />;
 const TravelGlobe = dynamic(loadGlobe, { ssr: false, loading: MapSkeleton });
 
 const DayGroup = ({ date, events, today }) => (
@@ -81,38 +81,41 @@ export function Schedule({ initial }) {
         {count ? `${count} ${count === 1 ? "event is" : "events are"} on his schedule today${remaining && remaining < count ? `, ${remaining} still ahead` : ""}.` : "No events are on his schedule today."}
       </WhereNow>
 
-      <section className="dk-section today-schedule">
-        <SectionHeading title={`Today, ${dayLabel(today)}`} />
-        {count ? <ScheduleTimeline events={days.today} clock={clock} location={location} /> : <div className="dk-empty">No events scheduled today.</div>}
-      </section>
+      {/* Side by side on a wide screen; on a phone today's events come first, then the map. */}
+      <div className="schedule-today">
+        <section className="dk-section today-schedule">
+          <SectionHeading title={`Today, ${dayLabel(today)}`} />
+          {count ? <ScheduleTimeline events={days.today} clock={clock} location={location} /> : <div className="dk-empty">No events scheduled today.</div>}
+        </section>
 
-      {/* The map fills its panel edge to edge (globals.css). */}
-      {now && (
-        <div className="location-card">
-          <ChartCard
-            id="location-title"
-            title={location.status === "at" ? `Current location: ${placeName(name)}` : `Last stop: ${placeName(name)}`}
-            footer={
-              <p>
-                Source: the President&apos;s public schedule from{" "}
-                <a className="dk-link" href="https://rollcall.com/factbase/trump/topic/calendar/">
-                  Factbase
-                </a>
-                .{" "}
-                <Link href="/insights/travel-map" className="dk-link">
-                  See the travel history
-                </Link>
-              </p>
-            }
-          >
-            {recentDone ? (
-              <TravelGlobe places={recent?.places ?? []} flights={recent?.flights ?? []} to={recent?.to} now={now} compact startZoom={3} trip={trip} next={next} />
-            ) : (
-              <MapSkeleton />
-            )}
-          </ChartCard>
-        </div>
-      )}
+        {/* The map fills its panel edge to edge (globals.css). */}
+        {now && (
+          <div className="location-card">
+            <ChartCard
+              id="location-title"
+              title={location.status === "at" ? `Current location: ${placeName(name)}` : `Last stop: ${placeName(name)}`}
+              footer={
+                <p>
+                  Source: the President&apos;s public schedule from{" "}
+                  <a className="dk-link" href="https://rollcall.com/factbase/trump/topic/calendar/">
+                    Factbase
+                  </a>
+                  .{" "}
+                  <Link href="/insights/travel-map" className="dk-link">
+                    See the travel history
+                  </Link>
+                </p>
+              }
+            >
+              {recentDone ? (
+                <TravelGlobe places={recent?.places ?? []} flights={recent?.flights ?? []} to={recent?.to} now={now} compact startZoom={3} trip={trip} next={next} />
+              ) : (
+                <MapSkeleton />
+              )}
+            </ChartCard>
+          </div>
+        )}
+      </div>
 
       {days.ahead.length > 0 && (
         <section className="dk-section">
