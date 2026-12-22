@@ -22,7 +22,7 @@ export const INSIGHTS = [
     // The same analysis is on the congress site, which links to it most and earns its backlinks, so that copy ranks.
     canonical: "https://www.kadoa.com/congress/insights/trump-trades",
     title: "Trump's accounts made more trades than all of Congress combined",
-    summary: "31,877 disclosed trades since January 2025, against 20,973 by all of Congress, spread across hundreds of stocks.",
+    summary: "31,877 disclosed trades since January 2025, against 21,640 by all of Congress, spread across hundreds of stocks.",
     seoTitle: "Trump's Stock Trades vs Congress",
     seoDescription: "Trump's accounts made 31,877 disclosed trades from January 2025 to August 2026, more than all of Congress combined.",
   },
