@@ -81,13 +81,8 @@ export function Schedule({ initial }) {
         {count ? `${count} ${count === 1 ? "event is" : "events are"} on his schedule today${remaining && remaining < count ? `, ${remaining} still ahead` : ""}.` : "No events are on his schedule today."}
       </WhereNow>
 
-      {/* Side by side on a wide screen; on a phone today's events come first, then the map. */}
+      {/* The map above today's events on a phone, beside them on a wide screen (globals.css). */}
       <div className="schedule-today">
-        <section className="dk-section today-schedule">
-          <SectionHeading title={`Today, ${dayLabel(today)}`} />
-          {count ? <ScheduleTimeline events={days.today} clock={clock} location={location} /> : <div className="dk-empty">No events scheduled today.</div>}
-        </section>
-
         {/* The map fills its panel edge to edge (globals.css). */}
         {now && (
           <div className="location-card">
@@ -115,6 +110,11 @@ export function Schedule({ initial }) {
             </ChartCard>
           </div>
         )}
+
+        <section className="dk-section today-schedule">
+          <SectionHeading title={`Today, ${dayLabel(today)}`} />
+          {count ? <ScheduleTimeline events={days.today} clock={clock} location={location} /> : <div className="dk-empty">No events scheduled today.</div>}
+        </section>
       </div>
 
       {days.ahead.length > 0 && (
