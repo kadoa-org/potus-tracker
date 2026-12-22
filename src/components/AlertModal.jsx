@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { datasetContactHref } from "../kit";
 
 // Header CTA + accessible modal (native <dialog>: focus trap, Escape, backdrop
 // for free). Keeps the alert form out of the content flow entirely, so tab
@@ -96,9 +97,7 @@ export function AlertModal() {
             </div>
 
             <a
-              href="https://kadoa.com/contact/sales"
-              target="_blank"
-              rel="noreferrer"
+              href={datasetContactHref("live-dataset", "alert-modal", "potus")}
               className="dk-btn dk-btn--primary w-full justify-center"
             >
               Create Alert

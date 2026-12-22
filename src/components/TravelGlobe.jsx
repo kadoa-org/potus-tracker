@@ -5,7 +5,8 @@ import { RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { feature } from "topojson-client";
 import world from "world-atlas/land-110m.json";
-import { addDays, etClock, km } from "@/lib/travel";
+import { easternNow } from "@/lib/schedule";
+import { addDays, km } from "@/lib/travel";
 import { COLORS } from "@/lib/travelColors";
 
 // A globe the reader can rotate: every flight as a great-circle line, a glow at each place he slept (area proportional
@@ -45,7 +46,7 @@ const legStyle = (a, b) =>
 // day he arrived, so the map shows how he got to where he is now rather than a fan of older routes.
 // "today", "yesterday", the weekday within the past week, otherwise "Oct 5", all by the date in Washington.
 const dayLabel = (d) => {
-  const today = etClock().slice(0, 10);
+  const today = easternNow().slice(0, 10);
   const day = new Date(`${d}T12:00:00Z`);
   if (d === today) return "today";
   if (d === addDays(today, -1)) return "yesterday";

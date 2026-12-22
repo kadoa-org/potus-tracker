@@ -1,56 +1,37 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import type { ReactElement } from "react";
 import { Feed } from "@/components/Feed";
 import { Schedule } from "@/components/Schedule";
 import { TruthSocial } from "@/components/TruthSocial";
-import { cleanEventTitle } from "@/lib/schedule";
+import { loadNews, loadTruth, newsUpdated } from "@/lib/feedData";
+import { cleanEventTitle, easternIso, eventTimeLabel } from "@/lib/schedule";
+import { loadSchedule } from "@/lib/scheduleData";
 import { share } from "@/lib/share";
 
 const tabs = {
   whitehouse: {
-    component: Feed,
-    title: "White House News Today - Presidential Actions & Executive Orders",
+    title: "White House News Today: Executive Orders and Actions",
     description:
-      "Today's White House news, presidential actions, and executive orders, each summarized and linked to the official release. Updated in real time.",
-    brand: true,
+      "Every presidential action and executive order the White House publishes, newest first, with a short summary and a link to the release.",
   },
   truth: {
-    component: TruthSocial,
-    title: "What Did Trump Post Today? Truth Social Posts Ranked by Impact",
+    title: "What Did Trump Post Today? Truth Social by Impact",
     description:
-      "Every Trump Truth Social post as it happens, scored by real-world impact so you can skip the noise. See what actually matters, updated in real time.",
-    brand: false,
+      "Every Trump Truth Social post, rated by its real-world impact, with one sentence on why it matters. Filter by impact and topic.",
   },
   schedule: {
-    component: Schedule,
-    title: "Trump Schedule Today - Live Daily Public Schedule",
+    title: "Trump's Schedule Today: Events, Times and Location",
     description:
-      "Where is President Trump today? See his full daily public schedule hour by hour: meetings, travel, and events, updated live from official sources.",
-    brand: false,
+      "President Trump's public schedule today with times in ET, where he is right now, what is coming up and the past six days.",
   },
 } as const;
 
 type TabKey = keyof typeof tabs;
 
-// Server-fetch the tab's initial data from the public, edge-cached API so the
-// page ships real content in its HTML (crawlable) instead of a "Loading…" shell.
-// Returns undefined on any error → the client component just loads it the old
-// way, so this can never make a page worse than before.
-const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://www.kadoa.com";
-
-async function getInitial(key: TabKey) {
-  try {
-    if (key === "schedule") {
-      const r = await fetch(`${SITE}/potus/api/schedule`, { cache: "no-store" });
-      return r.ok ? (await r.json()).data : undefined;
-    }
-    const type = key === "truth" ? "truth_social" : "news";
-    const r = await fetch(`${SITE}/potus/api/feed?page=1&limit=10&type=${type}`, { cache: "no-store" });
-    return r.ok ? await r.json() : undefined;
-  } catch {
-    return undefined;
-  }
-}
+// The tab's data is read on the server, so the page ships real content in its HTML. A failed read is an error page, not
+// an empty one.
+type ScheduleRow = { title: string; time: string; locationStr?: string };
 
 export async function generateMetadata({ params }: { params: Promise<{ tab: string }> }): Promise<Metadata> {
   const key = (await params).tab as TabKey;
@@ -58,12 +39,12 @@ export async function generateMetadata({ params }: { params: Promise<{ tab: stri
   if (!tab) return {};
   const url = `https://www.kadoa.com/potus/${key}`;
   // No date stamp in the title. It was meant to signal freshness, but the SERP
-  // shows whatever Google last crawled — so on every day except the crawl day it
+  // shows whatever Google last crawled, so on every day except the crawl day it
   // advertised a stale date next to competitors showing today's. /potus/schedule
   // ranks position ~6.5 for "trump schedule today" and converts at 1.6%, while
   // this site's own pages at the same position convert at 5-6%. The word "today"
   // carries the query match and never goes stale.
-  const title = tab.brand ? `${tab.title} | POTUS Tracker` : tab.title;
+  const { title } = tab;
   return {
     title,
     description: tab.description,
@@ -86,27 +67,28 @@ export default async function TabPage({
     notFound();
   }
 
-  const Component = tab.component as (props: { initial?: unknown; postId?: string }) => ReturnType<typeof Feed>;
-  const initial = await getInitial(key);
-
-  // /truth?post=<id> pins that post above the feed (dashboard "View post" links
-  // land here). Fetched server-side so the pinned post is in the HTML; the
-  // canonical stays /potus/truth, so these URLs never compete with the tab.
-  const postId = key === "truth" ? (await searchParams).post : undefined;
-  let pinned: unknown;
-  if (postId) {
-    try {
-      const r = await fetch(`${SITE}/potus/api/feed?type=truth_social&id=${encodeURIComponent(postId)}&limit=1`, {
-        cache: "no-store",
-      });
-      pinned = r.ok ? ((await r.json()).data?.[0] ?? undefined) : undefined;
-    } catch {
-      pinned = undefined;
-    }
+  let content: ReactElement;
+  let updated: string | undefined;
+  let schedule: { clock: string; events: ScheduleRow[] } | null = null;
+  if (key === "schedule") {
+    const { clock, events, steps, updated: collected } = await loadSchedule();
+    schedule = { clock, events };
+    updated = collected ?? undefined;
+    content = <Schedule initial={{ clock, events, steps }} />;
+  } else if (key === "whitehouse") {
+    updated = await newsUpdated();
+    content = <Feed initial={await loadNews()} />;
+  } else {
+    // /truth?post=<id> pins that post above the feed (dashboard "View post" links land here), in the HTML; the canonical
+    // stays /potus/truth, so these URLs never compete with the tab.
+    const { post } = await searchParams;
+    const [first, linked] = await Promise.all([loadTruth(), post ? loadTruth({ id: post, limit: 1 }) : null]);
+    updated = first.data[0]?.timestamp;
+    content = <TruthSocial initial={{ ...first, pinned: linked?.data[0] }} postId={post} />;
   }
 
   // Dataset schema (matches the sibling trackers, which earned "Datasets" rich
-  // results). This is an open dataset we present — not NewsArticle, which would
+  // results). This is an open dataset we present, not NewsArticle, which would
   // wrongly claim authorship of the external sources we aggregate.
   const jsonLd = {
     "@context": "https://schema.org",
@@ -115,36 +97,31 @@ export default async function TabPage({
     description: tab.description,
     url: `https://www.kadoa.com/potus/${key}`,
     isAccessibleForFree: true,
-    dateModified: new Date().toISOString(),
+    ...(updated ? { dateModified: new Date(updated).toISOString() } : {}),
     creator: { "@type": "Organization", name: "Kadoa", url: "https://www.kadoa.com" },
   };
 
-  // For the schedule, also emit an ItemList of Events so search engines can read
-  // the actual agenda (name/time/location) — the structured content competitors
-  // rank with. Cap at 20 and skip date-only placeholder rows (midnight).
-  const scheduleEvents = Array.isArray(initial) ? (initial as ScheduleRow[]) : [];
-  const scheduleLd =
-    key === "schedule" && scheduleEvents.length
-      ? {
-          "@context": "https://schema.org",
-          "@type": "ItemList",
-          name: "President Trump's public schedule",
-          itemListElement: scheduleEvents
-            .filter((e) => e.time && !/T00:00:00/.test(e.time))
-            .slice(0, 20)
-            .map((e, i) => ({
-              "@type": "ListItem",
-              position: i + 1,
-              item: {
-                "@type": "Event",
-                name: cleanEventTitle(e.title),
-                startDate: e.time,
-                eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
-                ...(e.locationStr ? { location: { "@type": "Place", name: e.locationStr } } : {}),
-              },
-            })),
-        }
-      : null;
+  // For the schedule, also an ItemList of today's and the announced events, so search engines can read the agenda. Only
+  // events with a time and a place, at most 20; times carry Washington's UTC offset.
+  const agenda = (schedule?.events ?? [])
+    .filter((e) => e.time.slice(0, 10) >= schedule!.clock.slice(0, 10) && eventTimeLabel(e.time) && e.locationStr)
+    .slice(0, 20);
+  const scheduleLd = agenda.length > 0 && {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: "President Trump's public schedule",
+    itemListElement: agenda.map((e, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      item: {
+        "@type": "Event",
+        name: cleanEventTitle(e.title),
+        startDate: easternIso(e.time),
+        eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+        location: { "@type": "Place", name: e.locationStr },
+      },
+    })),
+  };
 
   // Single full-width column. The alert CTA lives in the header (AlertModal),
   // not in the content flow, so there is no side-rail and nothing to reflow
@@ -155,12 +132,10 @@ export default async function TabPage({
       {scheduleLd && (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(scheduleLd) }} />
       )}
-      <Component initial={pinned !== undefined ? { ...(initial as object), pinned } : initial} postId={postId} />
+      {content}
     </>
   );
 }
-
-type ScheduleRow = { title?: string; time?: string; locationStr?: string };
 
 export async function generateStaticParams() {
   return Object.keys(tabs).map((tab) => ({

@@ -5,7 +5,7 @@ import { share } from "@/lib/share";
 export const metadata: Metadata = {
   title: "About the Data | POTUS Tracker",
   description:
-    "A live view of the presidency: White House actions, Truth Social posts scored by impact, and the president's public schedule. Collected with Kadoa, open source on GitHub.",
+    "Where the POTUS Tracker gets its data: White House actions, Truth Social posts rated by impact and the president's public schedule.",
   alternates: { canonical: "https://www.kadoa.com/potus/about" },
   ...share({
     url: "https://www.kadoa.com/potus/about",
@@ -39,6 +39,7 @@ export default function AboutPage() {
           title: "Limits",
           body: [
             "New items can take a while to appear.",
+            "White House releases are presidential actions only: orders, proclamations, memoranda and nominations. Articles, fact sheets and remarks are not included.",
             "The schedule lists only public events, and some have no time.",
             "Summaries, impact ratings and locations come from AI and can be wrong. Check the linked source.",
           ],
@@ -53,8 +54,15 @@ export default function AboutPage() {
         {
           title: "Travel map",
           body: [
-            "A flight is a move of more than 80 km between arrivals. Stops within 80 km count as one place, so Joint Base Andrews is Washington.",
-            "A night is the place of the last event that day, Eastern time, carried forward over days with no events. The map covers the last 365 nights.",
+            "A stop is named after the place he spent the most time at. A flight is a move of more than 80 km between two stops.",
+            "A night is where he was at 4am Eastern the next morning, or where he landed if he was in the air. The map covers the last 365 nights.",
+          ],
+        },
+        {
+          title: "Current location",
+          body: [
+            "The latest arrival, departure or event on his public schedule that has already started, in Eastern time. Plans at another city count only after a reported departure.",
+            "Unannounced trips appear once the press pool reports them, often a few hours later.",
           ],
         },
       ]}

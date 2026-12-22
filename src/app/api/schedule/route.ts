@@ -1,34 +1,14 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/utils/supabase/server";
-import { mergeDuplicateEvents } from "@/lib/schedule";
+import { loadSchedule } from "@/lib/scheduleData";
 
-// Public read data — cache at Vercel's edge so scraping/spam serves from the
-// CDN instead of hammering Supabase. Data refreshes on the aggregator schedule.
-const EDGE_CACHE = { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600" };
+const EDGE_CACHE = { "Cache-Control": "public, s-maxage=120, stale-while-revalidate=300" };
 
+// The last seven days, today and every announced day ahead, newest first. Times are Eastern wall-clock times with a
+// +00:00 label, as stored.
 export async function GET() {
   try {
-    const supabase = await createClient();
-
-    const { data: schedule, error } = await supabase
-      .from("schedule")
-      .select("*")
-      .order("event_datetime", { ascending: false })
-      .limit(50);
-
-    if (error) throw error;
-    const formattedSchedule =
-      schedule?.map((item) => ({
-        id: item.id,
-        title: item.event_details,
-        time: item.event_datetime,
-        locationStr: item.location_name,
-        location: {
-          lat: item.latitude,
-          lng: item.longitude,
-        },
-      })) || [];
-    return NextResponse.json({ data: mergeDuplicateEvents(formattedSchedule) }, { headers: EDGE_CACHE });
+    const { events, steps } = await loadSchedule();
+    return NextResponse.json({ data: events.reverse(), steps }, { headers: EDGE_CACHE });
   } catch (error) {
     console.error("Error fetching schedule data:", error);
     return NextResponse.json({ error: "Failed to fetch schedule data" }, { status: 500 });

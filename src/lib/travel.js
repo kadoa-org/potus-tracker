@@ -1,26 +1,18 @@
-// A year of presidential travel from the public schedule. A flight is a move between "arrives" events more than 80 km
-// apart; moves faster than 1,000 km/h are geocoding mix-ups (the event names one airport, its coordinates another) and
-// are dropped. Stops within 80 km are one place, so Joint Base Andrews is Washington. A night is the place of the last
-// geocoded event on that Eastern-time day, carried forward over days with no events.
+// A year of presidential travel, built on the same steps as his current location (whereabouts.js). Steps within 80 km of
+// where he landed are one stop; a flight is a move from one stop to the next. A stop is named after the place he spent
+// the most time at, airports aside, so a landing at Newark for a game at MetLife Stadium is East Rutherford and one
+// for a weekend at his club is Bedminster. A night is where he was at 4 AM Eastern the next morning, or where he
+// landed next if he was in the air.
+import { easternNow } from "./schedule";
+import { km, NEAR_KM, walk } from "./whereabouts";
 
-const EARTH_KM = 6371;
-const NEAR_KM = 80;
-const MAX_KMH = 1000;
-const RAD = Math.PI / 180;
+export { km };
 
-export const km = (a, b) =>
-  2 *
-  EARTH_KM *
-  Math.asin(
-    Math.sqrt(
-      Math.sin(((b.lat - a.lat) * RAD) / 2) ** 2 +
-        Math.cos(a.lat * RAD) * Math.cos(b.lat * RAD) * Math.sin(((b.lon - a.lon) * RAD) / 2) ** 2,
-    ),
-  );
+// Two stops named after places this close to each other are the same place on the map.
+const SAME_PLACE_KM = 8;
 
-const etFormat = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" });
-// Today's date in Washington, for a real instant such as now.
-export const etDate = (iso) => etFormat.format(new Date(iso));
+// Today's date in Washington.
+export const etDate = (now = new Date()) => easternNow(now).slice(0, 10);
 // The schedule stores Eastern wall-clock times labelled +00:00, so an event's date is the date as written.
 export const eventDay = (iso) => iso.slice(0, 10);
 
@@ -49,22 +41,18 @@ const SEEDS = [
 const TRUMP_PROPERTY = /\bTrump (National|International)\b|\bMar-a-Lago\b|\bTurnberry\b|\bTrump Tower\b/i;
 const inUS = (p) => p.lat > 18 && p.lon < -60 && p.lon > -170;
 
-function categoryOf(cluster, index) {
+function categoryOf(place, index) {
   if (index === 0) return "washington";
   if (index === 1) return "maralago";
   if (index === 2) return "bedminster";
-  // A place counts as a Trump property when most of the nights spent there ended at one, so a cluster that holds both
-  // Miami International Airport and Trump National Doral is a property only if he slept at Doral.
-  const nightNames = Object.entries(cluster.nightNames);
-  const total = nightNames.reduce((a, [, n]) => a + n, 0);
-  const owned = nightNames.filter(([name]) => TRUMP_PROPERTY.test(name)).reduce((a, [, n]) => a + n, 0);
-  if (total > 0 && owned * 2 > total) return "property";
-  return inUS(cluster) ? "us" : "abroad";
+  // Landing near one of his properties is not a stay there: only a night counts.
+  if (place.nights > 0 && TRUMP_PROPERTY.test(place.name)) return "property";
+  return inUS(place) ? "us" : "abroad";
 }
 
 const PLACE_NAMES = [
-  [/\bMar-a-Lago\b|Palm Beach/i, "Mar-a-Lago"],
-  [/Bedminster|Morristown/i, "Bedminster"],
+  [/\bMar-a-Lago\b/i, "Mar-a-Lago"],
+  [/Bedminster/i, "Bedminster"],
   [/\bDoral\b/i, "Doral"],
   [/Doonbeg/i, "Doonbeg"],
   [/Turnberry/i, "Turnberry"],
@@ -86,11 +74,13 @@ for (const a of "ABCDEFGHIJKLMNOPQRSTUVWXYZ") for (const b of "ABCDEFGHIJKLMNOPQ
   } catch {}
 }
 // Common English names that differ from the CLDR region names.
-for (const name of ["Turkey", "Czech Republic", "UK", "England", "Scotland", "Wales", "USA", "Holland", "Vatican"]) COUNTRIES.add(name);
+for (const name of ["China", "Turkey", "Czech Republic", "UK", "England", "Scotland", "Wales", "USA", "Holland", "Vatican"]) COUNTRIES.add(name);
 const isRegion = (s) => US_STATES.has(s) || COUNTRIES.has(s);
-const VENUE_WORDS = /\b(Four Seasons Hotel|InterContinental|Hilton|Arts Cent(re|er)|Hotel|Resort|Convention Cent(re|er)|Congress Cent(re|er)|Presidential Compound|US Fleet Activities|Palace|The)\b/gi;
-const PLACE_SUFFIX = /\s*\b((International|Regional|Municipal)\s+)?(Airport|Air Force Base|Air Base|Air Reserve Base|Air National Guard Base)\b.*$/i;
-const clean = (s) => s.replace(PLACE_SUFFIX, "").replace(VENUE_WORDS, "").replace(/\s+/g, " ").trim();
+const VENUE_WORDS = /\b(Four Seasons Hotel|InterContinental|Hilton|Arts Cent(re|er)|Hotel|Resort|Convention Cent(re|er)|Congress Cent(re|er)|Presidential Compound|US Fleet Activities|(Palace|Port)( of)?|The)\b/gi;
+const PLACE_SUFFIX = /\s*\b((International|Regional|Municipal)\s+)?Airport\b.*$/i;
+// "Trump National Golf Club Los Angeles" is in Los Angeles.
+const TRUMP_CLUB = /^Trump (National|International) (Golf Club|Hotel)\s+(?=\S)/i;
+const clean = (s) => s.replace(TRUMP_CLUB, "").replace(PLACE_SUFFIX, "").replace(VENUE_WORDS, "").replace(/\s+/g, " ").trim();
 // A short place label from a schedule location ("Bestepe Presidential Compound, Ankara, Turkey" is "Ankara"): known
 // places by name, then the city part of the location, then the venue with brand and building words removed.
 export function shortLabel(name) {
@@ -101,74 +91,84 @@ export function shortLabel(name) {
   return city ?? (clean(parts[0] ?? name) || parts[0] || name);
 }
 
-/**
- * @param {{ event_details: string, event_datetime: string, location_name: string, latitude: number|null, longitude: number|null }[]} events
- * @param {{ from: string, to: string }} range Eastern-time dates, inclusive
- */
-export function buildTravel(events, { from, to }) {
-  const geo = events
-    .filter((e) => e.latitude != null && e.longitude != null && !/^TBD/i.test(e.event_details ?? ""))
-    .map((e) => ({ lat: e.latitude, lon: e.longitude, name: e.location_name ?? "", t: Date.parse(e.event_datetime), day: eventDay(e.event_datetime), details: e.event_details ?? "" }))
-    .filter((e) => e.day >= from && e.day <= to)
-    .sort((a, b) => a.t - b.t);
+const AIRPORT = /\b(air ?port|air (force|reserve|national guard)? ?base|joint (reserve )?base|air ?field|international)\b/i;
+const isAirport = (name) => AIRPORT.test(name) && !TRUMP_PROPERTY.test(name);
 
-  const clusters = [];
-  const clusterOf = (p) => {
-    let c = clusters.find((c) => km(c, p) < NEAR_KM);
-    if (!c) {
-      c = { lat: p.lat, lon: p.lon, names: {}, nightNames: {}, nights: 0, visits: 0 };
-      clusters.push(c);
-    }
-    if (p.name) c.names[p.name] = (c.names[p.name] ?? 0) + 1;
-    return c;
+// His stops: runs of steps within 80 km of the first one, each with the place he spent the most time at.
+function stopsOf(steps, end) {
+  const stops = [];
+  steps.forEach((step, i) => {
+    let stop = stops.at(-1);
+    if (!stop || km(stop.anchor, step) > NEAR_KM) stops.push((stop = { anchor: step, at: step.at, places: new Map() }));
+    const place = stop.places.get(step.name) ?? { name: step.name, lat: step.lat, lon: step.lon, minutes: 0 };
+    if (step.status === "at") place.minutes += Math.max(0, (Date.parse(`${steps[i + 1]?.at ?? end}Z`) - Date.parse(`${step.at}Z`)) / 60000);
+    stop.places.set(step.name, place);
+  });
+  return stops.map(({ at, places }) => {
+    const all = [...places.values()].sort((a, b) => b.minutes - a.minutes);
+    return { at, ...(all.find((p) => !isAirport(p.name)) ?? all[0]) };
+  });
+}
+
+/**
+ * @param {{ event_details: string, event_datetime: string, location_name: string, latitude: number|null, longitude: number|null, created_at?: string }[]} rows
+ * @param {{ from: string, to: string }} range Eastern-time dates, inclusive; rows from before `from` say where he started
+ */
+export function buildTravel(rows, { from, to }) {
+  const end = `${addDays(to, 1)}T04:00`;
+  const steps = walk(rows);
+  const stops = stopsOf(steps, end);
+
+  const places = SEEDS.map((s, id) => ({ id, ...s, nights: 0, visits: 0 }));
+  const placeOf = (stop) => {
+    // His Washington stops are all one place, whichever room, park or golf club filled most of the day.
+    let p = places.find((p) => km(p, stop) < (p.id === 0 ? NEAR_KM / 2 : shortLabel(p.name) === shortLabel(stop.name) ? NEAR_KM : SAME_PLACE_KM));
+    if (!p) places.push((p = { id: places.length, lat: stop.lat, lon: stop.lon, name: stop.name, nights: 0, visits: 0 }));
+    return p.id;
   };
-  for (const seed of SEEDS) clusterOf(seed);
+  for (const stop of stops) stop.place = placeOf(stop);
 
   const flights = [];
-  let last = null;
-  for (const p of geo.filter((e) => /\barrives\b/i.test(e.details))) {
-    const dist = last ? km(last, p) : 0;
-    if (last && dist > NEAR_KM) {
-      const hours = Math.max((p.t - last.t) / 3.6e6, 0.01);
-      if (dist / hours > MAX_KMH) continue;
-      const a = clusterOf(last), b = clusterOf(p);
-      if (a !== b) {
-        flights.push({ from: clusters.indexOf(a), to: clusters.indexOf(b), date: p.day });
-        b.visits++;
-      }
-    }
-    if (!last || dist > NEAR_KM) last = p;
-  }
-
-  const lastOfDay = new Map();
-  for (const e of geo) lastOfDay.set(e.day, e);
-  const calendar = [];
-  let prev = clusters[0];
-  for (let day = from; day <= to; day = addDays(day, 1)) {
-    const e = lastOfDay.get(day);
-    const c = e ? clusterOf(e) : prev;
-    if (e?.name) c.nightNames[e.name] = (c.nightNames[e.name] ?? 0) + 1;
-    c.nights++;
-    prev = c;
-    calendar.push({ date: day, place: clusters.indexOf(c) });
-  }
-
-  const places = clusters.map((c, i) => {
-    const top = Object.entries(c.nightNames).sort((a, b) => b[1] - a[1])[0]?.[0] ?? Object.entries(c.names).sort((a, b) => b[1] - a[1])[0]?.[0] ?? "";
-    return { id: i, lat: c.lat, lon: c.lon, name: top, label: i === 0 ? "Washington" : shortLabel(top), category: categoryOf(c, i), nights: c.nights, visits: c.visits };
+  stops.forEach((stop, i) => {
+    const date = eventDay(stop.at);
+    if (i === 0 || date < from || date > to || stop.place === stops[i - 1].place) return;
+    flights.push({ from: stops[i - 1].place, to: stop.place, date });
+    places[stop.place].visits++;
   });
-  const totalKm = flights.reduce((a, f) => a + km(places[f.from], places[f.to]), 0);
+
+  const calendar = [];
+  for (let day = from; day <= to; day = addDays(day, 1)) {
+    const morning = `${addDays(day, 1)}T04:00`;
+    const inAir = steps.findLast((s) => s.at <= morning)?.status === "traveling";
+    const i = stops.findLastIndex((s) => s.at <= morning);
+    // In the air at 4 AM: the stop he lands at next, unless he turns out to have stayed around where he left from.
+    const next = stops[i + 1];
+    const landing = inAir && next && Date.parse(`${next.at}Z`) - Date.parse(`${morning}Z`) < 864e5 / 2 ? next : null;
+    const place = (landing ?? stops[i])?.place ?? 0;
+    places[place].nights++;
+    calendar.push({ date: day, place });
+  }
+
+  const used = new Set([0, 1, 2, ...calendar.map((n) => n.place), ...flights.flatMap((f) => [f.from, f.to])]);
+  const index = new Map([...used].sort((a, b) => a - b).map((id, i) => [id, i]));
+  const kept = places
+    .filter((p) => used.has(p.id))
+    .map((p, id) => ({ ...p, id, label: id === 0 ? "Washington" : shortLabel(p.name), category: categoryOf(p, id) }));
+  for (const f of flights) [f.from, f.to] = [index.get(f.from), index.get(f.to)];
+  for (const n of calendar) n.place = index.get(n.place);
+
+  const totalKm = flights.reduce((a, f) => a + km(kept[f.from], kept[f.to]), 0);
   const weekends = calendar.filter((n) => new Date(`${n.date}T12:00:00Z`).getUTCDay() === 6);
   const owned = new Set(["maralago", "bedminster", "property"]);
   return {
     from,
     to,
-    places,
+    places: kept,
     flights,
     calendar,
     totalKm: Math.round(totalKm),
     weekends: weekends.length,
-    weekendsAtProperties: weekends.filter((n) => owned.has(places[n.place].category)).length,
+    weekendsAtProperties: weekends.filter((n) => owned.has(kept[n.place].category)).length,
   };
 }
 
@@ -212,12 +212,6 @@ export function latestTrip({ places, flights, to }, { recentDays = 3, maxSpanDay
   return legs;
 }
 
-
-// Washington's wall-clock time now, as "YYYY-MM-DDTHH:MM", the form schedule times are stored in.
-export const etClock = (date = new Date()) =>
-  new Intl.DateTimeFormat("sv-SE", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
-    .format(date)
-    .replace(" ", "T");
 
 const clockPlus = (clock, hours) => {
   const d = new Date(`${clock}:00Z`);

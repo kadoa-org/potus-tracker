@@ -3,6 +3,9 @@
 const ET = "America/New_York";
 export const dateOnly = (iso) => String(iso).slice(0, 10);
 
+// The Washington date of a moment, "2026-12-22".
+export const etDay = (iso) => new Intl.DateTimeFormat("en-CA", { timeZone: ET, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso));
+
 // Date and time written out: "26 September 2026 at 11:58am", in Washington time.
 export function govDateTime(iso) {
   const d = new Date(iso);

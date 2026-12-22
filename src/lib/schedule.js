@@ -23,23 +23,44 @@ export function eventTimeLabel(iso) {
   return `${hr}:${min} ${period}`;
 }
 
-// The feed sometimes lists one event twice at the same time: once at the
-// White House, which it uses as a default location, and once at the real venue
-// (the 26 September 2026 football game appeared at both the White House and
-// Neyland Stadium). Rows with the same time and title are one event; the
-// specific venue wins over the White House default. Order is preserved.
+// One event can be stored more than once: the source lists it at the White House, its default location, until the real
+// venue is known, and rewords arrivals and departures after the fact. Rows with the same time and title are one event,
+// and so are two arrivals (or two departures) in the same minute. The specific venue wins over the White House default,
+// then the row collected last. Order is preserved.
 const DEFAULT_LOCATION = /^the white house$/i;
+const isDefault = (e) => DEFAULT_LOCATION.test((e.locationStr || "").trim());
+const moveKind = (title) => title.match(/^the president (arrives|departs)\b/)?.[1];
 export function mergeDuplicateEvents(events) {
   const kept = new Map();
   for (const e of events) {
-    const key = `${e.time}|${cleanEventTitle(e.title).toLowerCase()}`;
+    const title = cleanEventTitle(e.title).toLowerCase();
+    const move = eventTimeLabel(e.time) ? moveKind(title) : null;
+    const key = `${e.time}|${move ?? title}`;
     const seen = kept.get(key);
     if (!seen) kept.set(key, e);
-    else if (DEFAULT_LOCATION.test((seen.locationStr || "").trim()) && e.locationStr && !DEFAULT_LOCATION.test(e.locationStr.trim())) kept.set(key, e);
+    else if (isDefault(seen) !== isDefault(e) ? isDefault(seen) && e.locationStr : (e.collected ?? "") > (seen.collected ?? "")) kept.set(key, e);
   }
   const winners = new Set(kept.values());
   return events.filter((e) => winners.has(e));
 }
+
+// The schedule's days for a page: today, the days ahead (nearest first) and the days before (newest first).
+export function splitDays(events, today) {
+  const byDay = new Map();
+  for (const e of events) {
+    const day = e.time.slice(0, 10);
+    byDay.set(day, [...(byDay.get(day) ?? []), e]);
+  }
+  const days = [...byDay.keys()].sort().map((date) => ({ date, events: inDayOrder(byDay.get(date)) }));
+  return {
+    today: days.find((d) => d.date === today)?.events ?? [],
+    ahead: days.filter((d) => d.date > today),
+    before: days.filter((d) => d.date < today).reverse(),
+  };
+}
+
+const LONG_DAY = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric" });
+export const dayLabel = (date) => LONG_DAY.format(new Date(`${date}T12:00:00Z`));
 
 // Schedule times are Eastern wall-clock times stored with a +00:00 offset ("12:00:00+00:00" is noon in Washington),
 // so parsing them as instants put every event four or five hours early. Events are compared with the current
@@ -53,10 +74,10 @@ export function easternNow(now = new Date()) {
   return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
 }
 // True when the event has not started yet. An event with only a date (no time) counts as upcoming for its whole day.
-export function isUpcoming(event, now = new Date()) {
+// `current` is the Eastern wall-clock time to compare with.
+export function isUpcoming(event, current = easternNow()) {
   if (!event?.time) return false;
   const wall = String(event.time).slice(0, 16);
-  const current = easternNow(now);
   return eventTimeLabel(event.time) ? wall >= current : wall.slice(0, 10) >= current.slice(0, 10);
 }
 
@@ -67,4 +88,13 @@ export const govTime = (iso) => eventTimeLabel(iso)?.replace(" ", "").toLowerCas
 export function inDayOrder(events) {
   const timed = events.filter((e) => eventTimeLabel(e.time)).sort((a, b) => a.time.localeCompare(b.time));
   return [...timed, ...events.filter((e) => !eventTimeLabel(e.time))];
+}
+
+// A stored time as the instant it means, for structured data: "2026-12-22T17:00:00+00:00", which is 5 PM in
+// Washington, is "2026-12-22T17:00:00-05:00". The offset is the one in force in Washington at that time.
+export function easternIso(stored) {
+  const wall = String(stored).slice(0, 19);
+  const asUtc = Date.parse(`${wall}Z`);
+  const offset = [4, 5].find((h) => easternNow(new Date(asUtc + h * 3.6e6)) === wall.slice(0, 16)) ?? 5;
+  return `${wall}-0${offset}:00`;
 }

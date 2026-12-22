@@ -13,8 +13,10 @@ describe("buildTravel", () => {
   // Friday 2 to Monday 5 October 2026: Washington, a weekend at Mar-a-Lago, then home.
   const events = [
     ev("2026-10-02T14:00:00Z", "The President arrives at Joint Base Andrews", ...ANDREWS),
+    ev("2026-10-02T17:40:00Z", "The President departs Joint Base Andrews for Palm Beach International Airport", ...ANDREWS),
     ev("2026-10-02T20:00:00Z", "The President arrives at Palm Beach International Airport", ...PBI),
     ev("2026-10-02T20:30:00Z", "The President arrives at Mar-a-Lago", ...MAL),
+    ev("2026-10-04T18:40:00Z", "The President departs Palm Beach International Airport for Joint Base Andrews", ...PBI),
     ev("2026-10-04T21:00:00Z", "The President arrives at Joint Base Andrews", ...ANDREWS),
     ev("2026-10-04T21:30:00Z", "The President arrives at The White House", ...WH),
   ];
@@ -53,6 +55,7 @@ describe("buildTravel", () => {
   test("a place is a Trump property only when he slept at the property, not just landed nearby", () => {
     const visit = (night) => [
       ev("2026-10-02T14:00:00Z", "The President arrives at Joint Base Andrews", ...ANDREWS),
+      ev("2026-10-02T15:00:00Z", "The President departs Joint Base Andrews for Miami International Airport", ...ANDREWS),
       ev("2026-10-02T18:00:00Z", "The President arrives at Miami International Airport", ...MIA),
       ev("2026-10-02T19:00:00Z", "The President arrives somewhere", ...night),
     ];
@@ -63,6 +66,41 @@ describe("buildTravel", () => {
   });
 });
 
+describe("stops", () => {
+  const leg = (day, dep, arr, from, to) => [
+    ev(`${day}T${dep}:00Z`, `The President departs ${from[0]} for ${to[0]}`, ...from),
+    ev(`${day}T${arr}:00Z`, `The President arrives at ${to[0]}`, ...to),
+  ];
+  const labels = (t) => t.flights.map((f) => `${t.places[f.from].label}>${t.places[f.to].label}`);
+  const start = ev("2026-12-12T08:00:00Z", "The President participates in Executive Time", ...WH);
+  const NEWARK = ["Newark Liberty International Airport", 40.69, -74.17];
+  const METLIFE = ["MetLife Stadium, East Rutherford, NJ", 40.8135, -74.0745];
+
+  test("a stop is named after where he spent the time, not the airport or a property nearby", () => {
+    const t = buildTravel([start, ...leg("2026-12-12", "13:05", "13:51", ANDREWS, NEWARK), ...leg("2026-12-12", "14:06", "14:27", NEWARK, METLIFE), ...leg("2026-12-12", "17:28", "17:45", METLIFE, NEWARK), ...leg("2026-12-12", "17:59", "20:14", NEWARK, PBI), ...leg("2026-12-12", "20:39", "20:48", PBI, MAL)], { from: "2026-12-12", to: "2026-12-12" });
+    expect(labels(t)).toEqual(["Washington>East Rutherford", "East Rutherford>Mar-a-Lago"]);
+    expect(t.places.find((p) => p.label === "Bedminster")).toMatchObject({ visits: 0, nights: 0 });
+  });
+
+  test("a place near Camp David keeps its own name", () => {
+    const carlisle = ["U.S. Army War College, Carlisle, PA", 40.21, -77.18];
+    const t = buildTravel([start, ...leg("2026-12-12", "13:40", "14:32", WH, carlisle), ...leg("2026-12-12", "17:04", "17:45", carlisle, WH)], { from: "2026-12-12", to: "2026-12-12" });
+    expect(labels(t)).toEqual(["Washington>Carlisle", "Carlisle>Washington"]);
+  });
+
+  test("a stray arrival without a departure does not double a round trip", () => {
+    const knox = ["McGhee Tyson Airport, Alcoa, TN", 35.811, -83.995];
+    const t = buildTravel([start, ev("2026-12-13T02:28:00Z", "The President arrives at McGhee Tyson Airport, Alcoa, TN", ...knox), ev("2026-12-13T08:00:00Z", "The President participates in Executive Time", ...WH), ...leg("2026-12-13", "10:24", "11:27", ANDREWS, knox), ...leg("2026-12-13", "14:40", "15:45", knox, ANDREWS)], { from: "2026-12-12", to: "2026-12-13" });
+    expect(labels(t)).toEqual(["Washington>Alcoa", "Alcoa>Washington"]);
+  });
+
+  test("a night is where he was at 4am, or where he landed if he was in the air", () => {
+    const zurich = ["Zurich Airport", 47.46, 8.55];
+    const t = buildTravel([start, ev("2026-12-13T00:05:00Z", "The President departs Joint Base Andrews for Zurich Airport", ...ANDREWS), ev("2026-12-13T06:35:00Z", "The President arrives at Zurich Airport", ...zurich)], { from: "2026-12-12", to: "2026-12-12" });
+    expect(t.places[t.calendar[0].place].label).toBe("Zurich");
+  });
+});
+
 describe("shortLabel", () => {
   test.each([
     ["Bestepe Presidential Compound, Ankara, Turkey", "Ankara"],
@@ -70,6 +108,11 @@ describe("shortLabel", () => {
     ["Shannon Airport, Ireland", "Shannon"],
     ["Post Oak Hotel, Houston", "Houston"],
     ["Fort Bragg, NC", "Fort Bragg"],
+    ["The Langham, Shenzhen, China", "Shenzhen"],
+    ["Palace of Versailles, France", "Versailles"],
+    ["Morristown Municipal Airport", "Morristown"],
+    ["Trump National Golf Club Los Angeles", "Los Angeles"],
+    ["Luke Air Force Base, Arizona", "Luke Air Force Base"],
     ["Trump International Golf Links and Hotel Ireland, Doonbeg", "Doonbeg"],
   ])("%s is %s", (name, label) => expect(shortLabel(name)).toBe(label));
 });

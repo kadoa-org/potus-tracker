@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { CsvDownload } from "@/components/CsvDownload";
-import { TravelGlobe } from "@/components/TravelGlobe";
+import { TravelGlobeNow } from "@/components/TravelGlobeNow";
 import { ChartCard, DataTable, SectionHeading } from "@/kit";
-import { insightBySlug } from "@/lib/insights";
+import { articleLd, insightBySlug } from "@/lib/insights";
 import { share } from "@/lib/share";
 import { NightsGrid } from "@/components/NightsGrid";
 import { CATEGORIES, km, nightsByCategory, placeHistory } from "@/lib/travel";
 import { COLORS } from "@/lib/travelColors";
-import { globeData, loadCurrentLocation, loadTravel } from "@/lib/travelData";
+import { globeData, loadTravel } from "@/lib/travelData";
 
 // Rebuilt from the schedule every six hours; the map and the calendar cover the last 365 complete nights.
 export const revalidate = 21600;
@@ -35,7 +35,7 @@ type Flight = { key: string; date: string; from: string; to: string; miles: numb
 // One insight on its own page, laid out like the sibling sites: title and lede, a chart card each for his flights and
 // his nights, with Chart, Tabular data and Download tabs and a source line, then "About the data".
 export default async function TravelMapPage() {
-  const [travel, now] = await Promise.all([loadTravel(), loadCurrentLocation().catch(() => null)]);
+  const travel = await loadTravel();
   const history = placeHistory(travel);
   const flights: Flight[] = travel.flights
     .map((f: { from: number; to: number; date: string }, i: number) => ({
@@ -58,6 +58,7 @@ export default async function TravelMapPage() {
 
   return (
     <main>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(articleLd(insight)) }} />
       <div className="title-block">
         <h1 className="dk-h1">{insight.title}</h1>
         <p className="lede">
@@ -74,7 +75,7 @@ export default async function TravelMapPage() {
             label: "Chart",
             content: (
               <div className="mx-auto w-full max-w-[760px]">
-                <TravelGlobe {...globeData(travel, history)} now={now} />
+                <TravelGlobeNow {...globeData(travel, history)} />
               </div>
             ),
           },
@@ -146,7 +147,7 @@ export default async function TravelMapPage() {
                 rowKey={(p: Place) => p.id}
                 columns={[
                   { key: "label", header: "Place", render: (p: Place) => p.label },
-                  { key: "name", header: "Last stop of the day", hideBelow: "md", clamp: true, render: (p: Place) => p.name },
+                  { key: "name", header: "Main stop", hideBelow: "md", clamp: true, render: (p: Place) => p.name },
                   { key: "category", header: "Group", hideBelow: "sm", render: (p: Place) => label[p.category] },
                   { key: "nights", header: "Nights", align: "right", render: (p: Place) => p.nights },
                 ]}
@@ -177,13 +178,13 @@ export default async function TravelMapPage() {
         <SectionHeading title="About the data" />
         <ul>
           <li>
-            Places come from the President&apos;s public schedule, collected from Factbase and geocoded. Stops within 80 km count as one place,
-            so Joint Base Andrews is Washington.
+            Places come from the President&apos;s public schedule, collected from Factbase and geocoded. A stop is named after the place he
+            spent the most time at, not the airport he landed at.
           </li>
-          <li>A flight is a move of more than 80 km between two arrivals. Lines join the stops, not actual flight paths.</li>
+          <li>A flight is a move of more than 80 km between two stops, by plane or helicopter. Lines join the stops, not actual flight paths.</li>
           <li>
-            A night is the last place on each day&apos;s schedule, in Eastern time, carried forward over days with no events. The map and the
-            calendar cover the last 365 nights.
+            A night is where he was at 4am Eastern the next morning; if he was in the air, where he landed. Days with no events keep the place
+            before them. The map and the calendar cover the last 365 nights.
           </li>
         </ul>
       </section>

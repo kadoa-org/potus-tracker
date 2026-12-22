@@ -1,38 +1,24 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/utils/supabase/server";
+import { loadSchedule } from "@/lib/scheduleData";
 
-// Public read data — cache at Vercel's edge (see schedule route).
-const EDGE_CACHE = { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600" };
+// Cached for a minute only: the answer changes when he leaves or arrives.
+const EDGE_CACHE = { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=60" };
 
+// `time` is the Eastern wall-clock time of the last event that places him there; `asOf` the time of this answer.
 export async function GET() {
   try {
-    const supabase = await createClient();
-
-    // Get the most recent location from schedule events
-    const { data: schedule, error } = await supabase
-      .from("schedule")
-      .select("*")
-      .order("event_datetime", { ascending: false })
-      .lte("event_datetime", new Date().toISOString()) // Past or current events
-      .limit(1);
-
-    if (error) throw error;
-
-    if (!schedule || schedule.length === 0) {
-      return NextResponse.json({ data: null }, { headers: EDGE_CACHE });
-    }
-
-    const latestEvent = schedule[0];
-
-    // If the event has arrival info and the arrival time has passed, use arrival location
-    const location = {
-      lat: latestEvent.latitude,
-      lon: latestEvent.longitude,
-      time: latestEvent.event_datetime,
-      locationName: latestEvent.location_name,
+    const { location, clock } = await loadSchedule();
+    const data = location && {
+      lat: location.lat,
+      lon: location.lon,
+      time: location.since,
+      asOf: clock,
+      timeZone: "America/New_York",
+      locationName: location.name,
+      status: location.status,
+      to: location.to,
     };
-
-    return NextResponse.json({ data: location }, { headers: EDGE_CACHE });
+    return NextResponse.json({ data }, { headers: EDGE_CACHE });
   } catch (error) {
     console.error("Error fetching location data:", error);
     return NextResponse.json({ error: "Failed to fetch location data" }, { status: 500 });
