@@ -12,6 +12,15 @@ export const INSIGHTS = [
     seoDescription: "How much the number of US jobs changed under each president since 1945, month by month in office, with data through November 2026.",
   },
   {
+    slug: "presidents-golf",
+    format: "chart",
+    published: "2026-12-23",
+    title: "Days of golf by US presidents since 2009",
+    summary: "Obama, Trump and Biden compared at the same day in office, and a calendar of Trump's golf days since January 2025.",
+    seoTitle: "How Often Has Trump Golfed as President?",
+    seoDescription: "Trump had 167 days of golf in the first 701 days of his second term. Compare Obama, Biden and his first term at the same day in office.",
+  },
+  {
     slug: "executive-orders",
     format: "research",
     published: "2026-12-03",

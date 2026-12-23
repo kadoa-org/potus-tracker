@@ -9,6 +9,8 @@ import { loadTravel } from '../src/lib/travelData.js';
 import trades from '../src/data/trump-trades.json' with { type: 'json' };
 import orders from '../src/data/executive-orders.json' with { type: 'json' };
 import pace from '../src/data/executive-orders-pace.json' with { type: 'json' };
+import golf from '../src/data/presidents-golf.json' with { type: 'json' };
+import { countAt, countText, termName } from '../src/lib/presidentsGolf.js';
 
 const out = (slug) => join(resolve(import.meta.dirname, '..'), 'public/og', `${slug}.png`);
 const title = (slug) => INSIGHTS.find((i) => i.slug === slug).title;
@@ -39,6 +41,14 @@ images.push({
   out: out('executive-orders'), title: title('executive-orders'), source: 'American Presidency Project, Federal Register',
   key: `Executive orders signed in the first ${nowDay} days in office.`,
   rows: byDay.slice(0, 8).map((p) => ({ label: p.name, value: p.n, text: fmt(p.n), strong: p.now, colour: p.now ? NOW : undefined })),
+});
+
+// The golf page's lead chart at the current term's day.
+images.push({
+  out: out('presidents-golf'), title: title('presidents-golf'), source: 'Factba.se, White House digests, CBS News',
+  key: `Golf days in the first ${golf.day} days of each term.`,
+  rows: golf.terms.map((g) => ({ g, c: countAt(g, golf.day) })).sort((a, b) => b.c.n - a.c.n)
+    .map(({ g, c }) => ({ label: termName(g), value: c.n, text: countText(c), strong: g.id === 'trump2', colour: g.id === 'trump2' ? NOW : undefined })),
 });
 
 const travel = await loadTravel();

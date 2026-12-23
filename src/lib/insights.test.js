@@ -16,6 +16,6 @@ test("every insight has dates, a format, a preview image and search texts that a
 test("the manifest lists the articles this site is the canonical home of", () => {
   const { version, items } = insightsManifest();
   expect(version).toBe(1);
-  expect(items.map((i) => i.slug)).toEqual(["job-growth-by-president", "executive-orders", "travel-map"]);
+  expect(items.map((i) => i.slug)).toEqual(["job-growth-by-president", "presidents-golf", "executive-orders", "travel-map"]);
   for (const i of items) expect(i.url).toStartWith("https://www.kadoa.com/potus/");
 });
