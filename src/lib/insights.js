@@ -3,6 +3,15 @@
 // `format` is "research" or "chart", for the insights feed at /potus/insights.json.
 export const INSIGHTS = [
   {
+    slug: "job-growth-by-president",
+    format: "research",
+    published: "2026-12-23",
+    title: "US job growth under each president since 1945",
+    summary: "The change in jobs by month in office for every president from Truman to Trump, through November 2026.",
+    seoTitle: "US Job Growth by President, 1945 to 2026",
+    seoDescription: "How much the number of US jobs changed under each president since 1945, month by month in office, with data through November 2026.",
+  },
+  {
     slug: "executive-orders",
     format: "research",
     published: "2026-12-03",
