@@ -14,6 +14,13 @@ const C = {
 const MUTED = "#505a5f", INK = "#0b0c0c";
 const halo = { paintOrder: "stroke", stroke: "#fff", strokeWidth: 4, strokeLinejoin: "round" };
 const KEYS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"];
+// Official White House portraits, one per president, cropped to a square: Obama 2012 (Pete Souza), Trump 2017, Biden
+// 2021 (Adam Schultz).
+const portrait = (t) => `/potus/portraits/${t.name.toLowerCase()}.jpg`;
+const GRASS = "#2F7A4B", STRIPE = "#348053", HOLE = "#143d25";
+// The golfer of Mapbox's Maki icons (CC0), drawn on a 15 by 15 grid with the feet at the bottom.
+const GOLFER = "M3.3999,1.1c0,0.1,0,0.2,0,0.2c0,0.4,0.3,0.7,0.7,0.7c0.3,0,0.5-0.2,0.6-0.5l0,0L4.9,1l5.6,2.3L6.6,6C6.2,6.3,6.2,6.7,6.3,7.1l0.9,2.1l-1.3,3.9C5.7,13.6,6.1,14,6.5,14c0.3,0,0.5-0.1,0.6-0.5l1.4-4l0.1,0.3v3.5c0,0,0,0.7,0.7,0.7s0.7-0.7,0.7-0.7V10c0-0.2,0-0.3-0.1-0.5L8.5,6.1l2.7-1.9c0.2-0.2,0.4-0.3,0.4-0.6s-0.2-0.5-0.4-0.6L4,0.1c-0.0878,0-0.118,0.0179-0.2001,0.1L3.3999,1.1z M5.5,3C4.7,3,4,3.7,4,4.5S4.7,6,5.5,6S7,5.3,7,4.5S6.2999,3,5.5,3z";
+const DIMPLES = [[-3.5, -3.5], [1.5, -5], [5, -0.5], [-0.5, 0], [-5, 1.5], [3, 4.5], [-2, 5]];
 const longDate = (iso) => new Date(iso).toLocaleDateString("en-US", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
 // An SVG with one active item, shown in a card beside it. Mouse, tap and arrow keys all move the same item, and Escape
@@ -85,14 +92,14 @@ function Explorable({ W, H, label, hint, at, pick, step, card, children, classNa
 export function GolfByDay({ terms, day }) {
   return (
     <figure className="m-0">
-      <GolfLines terms={terms} day={day} W={860} H={540} ends className="hidden sm:block" />
+      <GolfLines terms={terms} day={day} W={860} H={650} ends className="hidden sm:block" />
       <div className="sm:hidden">
-        <GolfLines terms={terms} day={day} W={320} H={340} />
+        <GolfLines terms={terms} day={day} W={320} H={372} />
         <ul className="mt-3 text-[16px]">
-          {terms.map((t) => (
-            <li key={t.id} className="flex items-center gap-2">
-              <i className="block h-[4px] w-4 rounded-[2px]" style={{ background: C[t.id].line }} />
-              <span><b style={{ color: C[t.id].text }}>{termName(t)}</b> {t.total}</span>
+          {[...terms].sort((a, b) => b.total - a.total).map((t) => (
+            <li key={t.id} className="mb-2 flex items-center gap-3">
+              <img src={portrait(t)} alt="" width={40} height={40} className="flex-none rounded-full border-[3px]" style={{ borderColor: C[t.id].line }} />
+              <span><b style={{ color: C[t.id].text }}>{termName(t)}</b> {t.total} days{t.id === "trump2" ? " so far" : ""}</span>
             </li>
           ))}
         </ul>
@@ -101,15 +108,43 @@ export function GolfByDay({ terms, day }) {
   );
 }
 
+// A golf ball with its centre on the value, where a line stands now or where the term ended.
+function Ball({ x, y, r, colour }) {
+  return (
+    <g>
+      <circle cx={x} cy={y} r={r} fill="#fff" stroke={colour} strokeWidth={r / 3.6} />
+      {DIMPLES.map(([a, b]) => <circle key={`${a},${b}`} cx={x + (a * r) / 11} cy={y + (b * r) / 11} r={r / 9.5} fill="#aeb4b8" />)}
+    </g>
+  );
+}
+
+function Face({ term, x, y, r }) {
+  return (
+    <>
+      <clipPath id={`golf-face-${term.id}`}><circle cx={x} cy={y} r={r} /></clipPath>
+      <image href={portrait(term)} x={x - r} y={y - r} width={2 * r} height={2 * r} clipPath={`url(#golf-face-${term.id})`} />
+      <circle cx={x} cy={y} r={r} fill="none" stroke={C[term.id].line} strokeWidth={3} />
+      <text x={x + r + 11} y={y - 13} fontSize={17} style={halo}>
+        <tspan fontWeight={700} fill={C[term.id].text}>{term.name}</tspan>
+        <tspan x={x + r + 11} dy={19} fontWeight={700} fill={C[term.id].text}>{term.years}</tspan>
+        <tspan x={x + r + 11} dy={20} fill={INK}>{term.total} days{term.id === "trump2" ? " so far" : ""}</tspan>
+      </text>
+    </>
+  );
+}
+
+// The lines tee off from a golfer at day zero and end in golf balls. The ground is the zero line, mown in half-year
+// stripes, with a hole and a flag at each year. The portraits need the width of a desktop; phones have them below.
 function GolfLines({ terms, day, W, H, ends = false, className }) {
   const STEP = ends ? 50 : 100, YMAX = 350;
-  const R = ends ? 150 : 4, T = 24, B = 30, pw = W - R;
-  const x = (d) => (d / TERM_DAYS) * pw;
+  const L = ends ? 60 : 32, R = ends ? 186 : 9, T = 24, B = ends ? 66 : 50, pw = W - L - R, FACE = 32;
+  const x = (d) => L + (d / TERM_DAYS) * pw;
   const y = (v) => T + (1 - v / YMAX) * (H - T - B);
   const path = (points) => points.map(([d, n], i) => `${i ? "L" : "M"}${x(d).toFixed(1)},${y(n).toFixed(1)}`).join("");
   const now = terms.find((t) => t.id === "trump2");
   const ticks = Array.from({ length: Math.floor(YMAX / STEP) + 1 }, (_, i) => i * STEP);
-  const years = [[0, ends ? "Inauguration" : "Start"], ...(ends ? [[365, "1 year"]] : []), [730, "2 years"], ...(ends ? [[1096, "3 years"]] : []), [TERM_DAYS, "4 years"]];
+  const years = [[365, "1 year"], [730, "2 years"], [1096, "3 years"], [TERM_DAYS, "4 years"]];
+  const ground = y(0), hole = ground + (ends ? 40 : 24), golfer = ends ? 5.2 : 2.6;
   const jump = { ArrowRight: 7, ArrowUp: 30, ArrowLeft: -7, ArrowDown: -30 };
   return (
     <Explorable
@@ -119,7 +154,7 @@ function GolfLines({ terms, day, W, H, ends = false, className }) {
       label="Golf days by day in office. Use the arrow keys to move through the term."
       hint={ends ? "Point at the chart to compare the same day in each term, or use the arrow keys." : "Tap the chart to compare the same day in each term."}
       at={(d) => ({ x: x(d), y: T })}
-      pick={(px) => Math.max(1, Math.min(TERM_DAYS, Math.round((px / pw) * TERM_DAYS)))}
+      pick={(px) => Math.max(1, Math.min(TERM_DAYS, Math.round(((px - L) / pw) * TERM_DAYS)))}
       step={(was, key) => (key === "Home" ? 1 : key === "End" ? TERM_DAYS : was === null ? day : Math.max(1, Math.min(TERM_DAYS, was + jump[key])))}
       card={(d) => {
         const rows = terms.map((t) => ({ t, c: countAt(t, d) })).filter((r) => r.c).sort((a, b) => b.c.n - a.c.n);
@@ -142,33 +177,35 @@ function GolfLines({ terms, day, W, H, ends = false, className }) {
     >
       {(active) => (
         <>
-          {ticks.map((v) => <line key={v} x1={0} x2={pw} y1={y(v)} y2={y(v)} stroke={v ? "rgba(0,0,0,.08)" : "#b1b4b6"} />)}
-          {years.map(([d, l]) => (
-            <text key={d} x={x(d)} y={H - 8} fontSize={15} fill={MUTED} textAnchor={d === 0 ? "start" : d === TERM_DAYS ? "end" : "middle"}>{l}</text>
+          {ticks.slice(1).map((v) => <line key={v} x1={L} x2={L + pw} y1={y(v)} y2={y(v)} stroke="rgba(0,0,0,.08)" />)}
+          <rect x={0} y={ground} width={W} height={B} fill={GRASS} />
+          {[0, 2, 4, 6].map((k) => <rect key={k} x={x((k * TERM_DAYS) / 8)} y={ground} width={pw / 8} height={B} fill={STRIPE} />)}
+          <text x={L} y={ends ? hole + 5 : H - 8} fontSize={15} fill="#fff">{ends ? "Inauguration" : "Start"}</text>
+          {years.map(([d, l], i) => (
+            <g key={d}>
+              <ellipse cx={x(d)} cy={hole} rx={ends ? 7 : 5} ry={ends ? 2.8 : 2} fill={HOLE} />
+              <line x1={x(d)} x2={x(d)} y1={ground + 7} y2={hole} stroke="#fff" strokeWidth={ends ? 2 : 1.5} />
+              <path d={ends ? `M${x(d)},${ground + 6}l17,6l-17,6Z` : `M${x(d)},${ground + 6}l${i === 3 ? -9 : 9},3.5l${i === 3 ? 9 : -9},3.5Z`} fill="#fff" />
+              {ends && <text x={x(d) + 13} y={hole + 5} fontSize={15} fill="#fff">{l}</text>}
+              {!ends && i % 2 === 1 && <text x={i === 3 ? W - 6 : x(d)} y={H - 8} fontSize={15} fill="#fff" textAnchor={i === 3 ? "end" : "middle"}>{l}</text>}
+            </g>
           ))}
+          <path transform={`translate(${ends ? -12 : -6} ${ground - 14.1 * golfer}) scale(${golfer})`} d={GOLFER} fill={GRASS} />
           {[...terms].reverse().map((t) => (
             <g key={t.id} fill="none" stroke={C[t.id].line} strokeLinejoin="round">
               <path d={path(runningTotal(t))} strokeWidth={t === now ? 3 : 2.25} />
-              {t.counts?.slice(1).map((c) => <circle key={c.date} cx={x(c.day)} cy={y(c.n)} r={ends ? 3.5 : 2.5} fill={C[t.id].line} stroke="#fff" strokeWidth={1} />)}
+              {t.counts?.slice(1, -1).map((c) => <circle key={c.date} cx={x(c.day)} cy={y(c.n)} r={ends ? 3.5 : 2.5} fill={C[t.id].line} stroke="#fff" strokeWidth={1} />)}
             </g>
           ))}
-          <circle cx={x(now.end)} cy={y(now.total)} r={ends ? 5 : 4} fill={C.trump2.line} stroke="#fff" strokeWidth={2} />
-          {ends && (
-            <text x={x(now.end) - 8} y={y(now.total) - 30} fontSize={16} textAnchor="end" style={halo}>
-              <tspan fontWeight={700} fill={C.trump2.text}>{termName(now)}</tspan>
-              <tspan x={x(now.end) - 8} dy={19} fill={INK}>{now.total} days so far</tspan>
-            </text>
-          )}
-          {ends && terms.filter((t) => t !== now).map((t) => (
-            <text key={t.id} x={pw + 10} y={y(t.total) - 2} fontSize={16}>
-              <tspan fontWeight={700} fill={C[t.id].text}>{termName(t)}</tspan>
-              <tspan x={pw + 10} dy={19} fill={INK}>{t.total} days</tspan>
-            </text>
-          ))}
-          {ticks.slice(1).map((v) => (
-            <text key={v} x={0} y={y(v) - 5} fontSize={15} fill={MUTED} style={halo}>{v}{v === ticks.at(-1) ? " days of golf" : ""}</text>
-          ))}
+          {/* The line of the active day runs under the balls and labels, so they stay readable. */}
           {active !== null && <line x1={x(active)} x2={x(active)} y1={T} y2={H - B} stroke={INK} strokeWidth={1.5} />}
+          {terms.map((t) => <Ball key={t.id} x={x(Math.min(t.end, TERM_DAYS))} y={y(t.total)} r={ends ? 9 : 6} colour={C[t.id].line} />)}
+          {/* Each portrait is level with the end of its line; Biden's is raised to clear the ground. */}
+          {ends && terms.filter((t) => t !== now).map((t) => <Face key={t.id} term={t} x={L + pw + 20 + FACE} y={Math.min(y(t.total), ground - FACE - 6)} r={FACE} />)}
+          {ends && <Face term={now} x={x(now.end) - 146} y={y(now.total) - 47} r={FACE} />}
+          {ticks.slice(1).map((v) => (
+            <text key={v} x={L} y={y(v) - 5} fontSize={15} fill={MUTED} style={halo}>{v}{v === ticks.at(-1) ? " days of golf" : ""}</text>
+          ))}
         </>
       )}
     </Explorable>

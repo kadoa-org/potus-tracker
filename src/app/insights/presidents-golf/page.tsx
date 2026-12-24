@@ -138,6 +138,7 @@ export default function PresidentsGolfPage() {
           <li>No day-by-day list of Obama&apos;s rounds was available, so his line joins totals the press published, one round per day.</li>
           <li>Biden&apos;s days are those in the digests, plus two from his public schedule.</li>
           <li>Earlier presidents are left out because no dated count was found.</li>
+          <li>The portraits are official White House photos.</li>
         </ul>
       </section>
     </main>
