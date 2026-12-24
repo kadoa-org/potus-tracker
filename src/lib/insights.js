@@ -19,6 +19,8 @@ export const INSIGHTS = [
     summary: "Obama, Trump and Biden compared at the same day in office, and a calendar of Trump's golf days since January 2025.",
     seoTitle: "How Often Has Trump Golfed as President?",
     seoDescription: "Trump had 167 days of golf in the first 701 days of his second term. Compare Obama, Biden and his first term at the same day in office.",
+    // The banner under the navigation on every other page, until the date given.
+    announce: { text: "Days of golf by US presidents since 2009", until: "2027-01-31" },
   },
   {
     slug: "executive-orders",
@@ -30,8 +32,6 @@ export const INSIGHTS = [
     summary: "After 669 days, Trump's second term has signed 293 executive orders. Only Franklin Roosevelt and Harry Truman had signed more by then.",
     seoTitle: "How Many Executive Orders Has Trump Signed?",
     seoDescription: "Trump signed 293 executive orders in the first 669 days of his second term. Only Franklin Roosevelt and Harry Truman signed more in that time.",
-    // The banner under the navigation on every other page, until the date given.
-    announce: { text: "293 executive orders in 669 days, behind only Roosevelt and Truman", until: "2027-01-31" },
   },
   {
     slug: "trump-trades",
