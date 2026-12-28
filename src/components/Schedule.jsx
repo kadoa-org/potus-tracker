@@ -91,11 +91,6 @@ export function Schedule({ initial }) {
               title={location.status === "at" ? `Current location: ${placeName(name)}` : `Last stop: ${placeName(name)}`}
               footer={
                 <p>
-                  Source: the President&apos;s public schedule from{" "}
-                  <a className="dk-link" href="https://rollcall.com/factbase/trump/topic/calendar/">
-                    Factbase
-                  </a>
-                  .{" "}
                   <Link href="/insights/travel-map" className="dk-link">
                     See the travel history
                   </Link>
