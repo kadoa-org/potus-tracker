@@ -53,7 +53,7 @@ export function Today({ initial }) {
 
       <SummaryFigures
         items={[
-          figures.rating && { label: "Approval rating", value: `${figures.rating.approve}%`, href: "https://votehub.com/polls", detail: `${figures.rating.disapprove}% disapprove` },
+          figures.rating && { label: "Approval rating", value: `${figures.rating.approve}%`, href: "/about", detail: `${figures.rating.disapprove}% disapprove` },
           figures.orders && { label: "Executive orders this term", value: figures.orders.total, href: "/insights/executive-orders", detail: `${figures.orders.month} in the past 30 days` },
           figures.posts && { label: "Truth Social posts, 7 days", value: figures.posts.all, href: "/truth", detail: `${figures.posts.high} high impact` },
           { label: "Days left in term", value: figures.daysLeft, detail: "Ends 20 January 2029" },
