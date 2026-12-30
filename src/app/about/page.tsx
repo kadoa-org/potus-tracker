@@ -27,6 +27,8 @@ export default function AboutPage() {
         { name: "White House", href: "https://www.whitehouse.gov/news/", what: "News, executive orders and other actions" },
         { name: "Trump's Truth", href: "https://www.trumpstruth.org/", what: "Archive of Truth Social posts" },
         { name: "Factbase", href: "https://rollcall.com/factbase/trump/topic/calendar/", what: "The president's public schedule" },
+        { name: "Federal Register", href: "https://www.federalregister.gov/presidential-documents/executive-orders", what: "The number of executive orders" },
+        { name: "VoteHub", href: "https://votehub.com/polls/api/", what: "The approval rating average (CC BY 4.0)" },
       ]}
       steps={[
         { title: "Monitor", text: "Kadoa checks the White House, Truth Social and the public schedule for new items." },
@@ -49,6 +51,13 @@ export default function AboutPage() {
           body: [
             "Each Truth Social post is rated high, medium or low by its real-world effect, not its tone.",
             "High is a concrete action or a statement that moves markets or foreign relations now, such as a tariff with terms or a firing. Medium is a credible sign of coming action or real policy comment. Low covers campaign posts, praise, attacks and reposts.",
+          ],
+        },
+        {
+          title: "Front page figures",
+          body: [
+            "The approval rating is VoteHub's average of national polls, rounded. Other averages differ by a few points.",
+            "Executive orders are the Federal Register's count since January 20, 2025, plus orders the White House has released that are not published there yet.",
           ],
         },
         {

@@ -19,13 +19,7 @@ export function useEasternClock(initial) {
   return clock;
 }
 
-const stamp = (clock, today) => {
-  const day = clock.slice(0, 10);
-  const time = govTime(clock) ?? "12:00am";
-  return day === today ? `${time} ET today` : `${time} ET, ${dayLabel(day)}`;
-};
-
-/** The page's answer: where he is, as of when, and by which event. `children` continues the sentence. */
+/** The page's answer: where he is and as of when. `children` continues the sentence. */
 export function WhereNow({ title, steps, clock, children }) {
   const location = stepAt(steps, clock);
   return (
@@ -36,7 +30,6 @@ export function WhereNow({ title, steps, clock, children }) {
       </p>
       <p className="dk-hint mt-2 mb-0 text-[16px]">
         As of {govTime(clock) ?? "12:00am"} ET, {dayLabel(clock.slice(0, 10))}, by his public schedule.
-        {location && ` Last event there: ${stamp(location.since, clock.slice(0, 10))}.`}
       </p>
     </div>
   );

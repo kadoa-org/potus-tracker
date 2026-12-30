@@ -13,6 +13,23 @@ export function sameRelease(a, b) {
   return [...A].every((w) => B.has(w)) || [...B].every((w) => A.has(w));
 }
 
+const SMALL = new Set("a an and as at by for from in into nor of on or the to via with".split(" "));
+const ACRONYMS = new Set("AI DC FBI FEMA GPS ICE IRS NASA NATO UAE UK UN US USA USMCA".split(" "));
+
+/** whitehouse.gov prints some titles in capitals throughout; those are set like the others. */
+export function readableTitle(title) {
+  const text = String(title ?? "");
+  if (!/[A-Z]{4}/.test(text) || text !== text.toUpperCase()) return text;
+  let first = true;
+  return text.replace(/[\p{L}\d][\p{L}\d.'’]*/gu, (word) => {
+    const start = first;
+    first = false;
+    if (/\d/.test(word) || /^(\p{L}\.)+$/u.test(word) || ACRONYMS.has(word.replace(/\.$/, ""))) return word;
+    const lower = word.toLowerCase();
+    return !start && SMALL.has(lower) ? lower : lower[0].toUpperCase() + lower.slice(1);
+  });
+}
+
 /** Ids of rows whose title and date another row shares: the only ones whose text has to be read. */
 export function sharedTitles(rows) {
   const counts = new Map();

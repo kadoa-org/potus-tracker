@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { Today } from "@/components/Today";
-import { loadNews, loadTruth, ordersSince } from "@/lib/feedData";
+import { loadNews, loadTruth } from "@/lib/feedData";
+import { loadFigures } from "@/lib/figuresData";
 import { cleanEventTitle, dayLabel, eventTimeLabel, govTime, isUpcoming } from "@/lib/schedule";
 import { loadSchedule } from "@/lib/scheduleData";
 import { share } from "@/lib/share";
-import { addDays } from "@/lib/travel";
 import { whereSentence } from "@/lib/whereabouts";
 
 // The front door: one page answering "where is trump today" and "president schedule today", with his latest posts and
@@ -24,11 +24,10 @@ export const dynamic = "force-dynamic";
 
 async function getData() {
   const { clock, events, steps, location } = await loadSchedule();
-  const [truth, news, orders] = await Promise.all([
-    // Thirty high and medium impact posts, so the headline can count today's; the panel shows five.
-    loadTruth({ signal: "high,medium", limit: 30 }),
+  const [truth, news, figures] = await Promise.all([
+    loadTruth({ signal: "high", limit: 5 }),
     loadNews({ limit: 3 }),
-    ordersSince(addDays(clock.slice(0, 10), -30)),
+    loadFigures(clock.slice(0, 10)),
   ]);
   return {
     location,
@@ -39,7 +38,7 @@ async function getData() {
       steps,
       truth: truth.data.map(({ id, timestamp, category, why_it_matters }: Post) => ({ id, timestamp, category, why_it_matters })),
       news: news.data,
-      ordersInMonth: { count: orders.length, latest: orders[0]?.date ?? null },
+      figures,
     },
   };
 }

@@ -163,20 +163,20 @@ const FilterBar = ({ signal, setSignal, category, setCategory }) => (
   </div>
 );
 
-export function TruthSocial({ initial, postId }) {
+export function TruthSocial({ initial, postId, impact = "" }) {
   const itemsPerPage = 10;
   // The post a dashboard "View post" link points at, pinned above the feed.
   // Rendered as its own card rather than scrolled to, because the post may sit
   // pages deep in the feed once newer low-impact posts pile on top of it.
   const pinned = MOCK && postId ? getMockTruth().find((p) => String(p.id) === String(postId)) : initial?.pinned;
   const [currentPage, setCurrentPage] = useState(1);
-  const [signal, setSignalState] = useState("");
+  const [signal, setSignalState] = useState(impact);
   const [category, setCategoryState] = useState("");
   const [data, setData] = useState(initial?.data ?? null);
   const [error, setError] = useState("");
   const [totalPages, setTotalPages] = useState(initial?.totalPages ?? 1);
   const [loading, setLoading] = useState(!initial);
-  // The server passed page-1, unfiltered data in `initial`; skip the first
+  // The server passed page 1 for the impact in the address in `initial`; skip the first
   // client fetch so we don't double-load it.
   const skipInitialFetch = useRef(Boolean(initial));
 

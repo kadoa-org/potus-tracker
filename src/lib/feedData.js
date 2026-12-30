@@ -1,5 +1,5 @@
 import { unstable_cache } from "next/cache";
-import { onePerRelease, sharedTitles } from "./news";
+import { onePerRelease, readableTitle, sharedTitles } from "./news";
 import { allRows, supabase } from "./supabase";
 
 const REVALIDATE = { revalidate: 300 };
@@ -23,7 +23,7 @@ export async function loadNews({ page = 1, limit = 10 } = {}) {
   const rows = await newsList();
   const data = rows.slice((page - 1) * limit, page * limit).map((r) => ({
     id: r.id,
-    title: r.title,
+    title: readableTitle(r.title),
     summary: r.summary,
     source: r.author,
     link: r.link,
@@ -41,6 +41,21 @@ export async function ordersSince(date) {
 
 /** When the newest release was collected. */
 export const newsUpdated = async () => (await newsList()).reduce((a, r) => (r.created_at > a ? r.created_at : a), "");
+
+/** Posts of the past seven days: all of them, and those rated high impact. */
+export const truthInWeek = unstable_cache(
+  async () => {
+    const count = async (narrow) => {
+      const { count, error } = await narrow(supabase().from("truth_social").select("id", { count: "exact", head: true }).gte("date", new Date(Date.now() - 7 * 864e5).toISOString()));
+      if (error) throw error;
+      return count ?? 0;
+    };
+    const [all, high] = await Promise.all([count((q) => q), count((q) => q.eq("signal", "high"))]);
+    return { all, high };
+  },
+  ["truth-week"],
+  REVALIDATE,
+);
 
 // Filtered in the query so pages stay correct across the whole dataset. `signal` takes a comma list ("high,medium");
 // `id` is one post, for /truth?post=<id>.

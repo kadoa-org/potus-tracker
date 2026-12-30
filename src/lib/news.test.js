@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { onePerRelease, sameRelease, sharedTitles } from "./news";
+import { onePerRelease, readableTitle, sameRelease, sharedTitles } from "./news";
 
 const title = "RENAMING GEOGRAPHIC FEATURES IN CALIFORNIA";
 const body = "By the authority vested in me as President by the Constitution and the laws of the United States of America it is hereby ordered ".repeat(4);
@@ -17,4 +17,12 @@ test("different releases that share a title and date stay apart", () => {
   expect(sameRelease(release("a", body), release("b", `${body} ${"nominee ".repeat(200)}`))).toBe(false);
   expect(sameRelease(release("a", body), release("b", body, { date: "2026-12-05" }))).toBe(false);
   expect(sameRelease(release("a", ""), release("b", ""))).toBe(false);
+});
+
+test("a title in capitals is set like the others, and no other title changes", () => {
+  expect(readableTitle("PROTECTING THE INTEGRITY OF THE SUPPLEMENTAL NUTRITION ASSISTANCE PROGRAM")).toBe("Protecting the Integrity of the Supplemental Nutrition Assistance Program");
+  expect(readableTitle("MARTIN LUTHER KING, JR., FEDERAL HOLIDAY, 2026")).toBe("Martin Luther King, Jr., Federal Holiday, 2026");
+  expect(readableTitle("PROTECTING THE EXECUTIVE’S PRIVILEGES IN U.S. AI AND FOREIGN-OWNED FIRMS")).toBe("Protecting the Executive’s Privileges in U.S. AI and Foreign-Owned Firms");
+  expect(readableTitle("ORDER PURSUANT TO SECTION 251A")).toBe("Order Pursuant to Section 251A");
+  expect(readableTitle("Statement on NASA and the SNAP Program")).toBe("Statement on NASA and the SNAP Program");
 });

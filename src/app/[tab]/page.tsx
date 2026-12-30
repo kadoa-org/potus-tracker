@@ -58,7 +58,7 @@ export default async function TabPage({
   searchParams,
 }: {
   params: Promise<{ tab: string }>;
-  searchParams: Promise<{ post?: string }>;
+  searchParams: Promise<{ post?: string; impact?: string }>;
 }) {
   const key = (await params).tab as TabKey;
   const tab = tabs[key];
@@ -81,10 +81,12 @@ export default async function TabPage({
   } else {
     // /truth?post=<id> pins that post above the feed (dashboard "View post" links land here), in the HTML; the canonical
     // stays /potus/truth, so these URLs never compete with the tab.
-    const { post } = await searchParams;
-    const [first, linked] = await Promise.all([loadTruth(), post ? loadTruth({ id: post, limit: 1 }) : null]);
+    const { post, impact: asked } = await searchParams;
+    // /truth?impact=high opens the feed with that filter set.
+    const impact = ["high", "medium", "low"].includes(asked ?? "") ? asked : undefined;
+    const [first, linked] = await Promise.all([loadTruth(impact ? { signal: impact } : {}), post ? loadTruth({ id: post, limit: 1 }) : null]);
     updated = first.data[0]?.timestamp;
-    content = <TruthSocial initial={{ ...first, pinned: linked?.data[0] }} postId={post} />;
+    content = <TruthSocial initial={{ ...first, pinned: linked?.data[0] }} postId={post} impact={impact} />;
   }
 
   // Dataset schema (matches the sibling trackers, which earned "Datasets" rich
