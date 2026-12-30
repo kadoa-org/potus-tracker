@@ -47,16 +47,16 @@ export function Today({ initial }) {
 
   return (
     <main className="potus-today">
-      <WhereNow title="Where is President Trump today?" steps={steps} clock={clock}>
+      <WhereNow title="President Trump today" steps={steps} clock={clock}>
         {remaining ? `${remaining} more ${remaining === 1 ? "event is" : "events are"} scheduled today.` : "No more events are scheduled today."}
       </WhereNow>
 
       <SummaryFigures
         items={[
-          figures.rating && { label: "Approval rating", value: `${figures.rating.approve}%`, href: "/about", detail: `${figures.rating.disapprove}% disapprove` },
           figures.orders && { label: "Executive orders this term", value: figures.orders.total, href: "/insights/executive-orders", detail: `${figures.orders.month} in the past 30 days` },
           figures.posts && { label: "Truth Social posts, 7 days", value: figures.posts.all, href: "/truth", detail: `${figures.posts.high} high impact` },
-          { label: "Days left in term", value: figures.daysLeft, detail: "Ends 20 January 2029" },
+          { label: "Trump's disclosed trades", value: figures.trades.trump.toLocaleString("en-US"), href: "https://www.kadoa.com/congress/insights/trump-trades", detail: `Congress: ${figures.trades.congress.toLocaleString("en-US")}` },
+          { label: "Days left in term", value: figures.daysLeft, detail: "Ends January 2029" },
         ].filter(Boolean)}
       />
 

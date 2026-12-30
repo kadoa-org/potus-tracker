@@ -22,14 +22,6 @@ export function orderFigures(register, releases, today) {
   return { total: register.total + waiting.length, month: [...register.dates, ...waiting].filter((d) => d >= from).length };
 }
 
-/** The newest day of an average given as { "2026-12-29": { approve: { average }, disapprove: { average } } }. */
-export function latestApproval(values) {
-  const day = Object.keys(values).sort().at(-1);
-  const { approve, disapprove } = values[day] ?? {};
-  if (!Number.isFinite(approve?.average) || !Number.isFinite(disapprove?.average)) throw new Error("No approval average");
-  return { day, approve: Math.round(approve.average), disapprove: Math.round(disapprove.average) };
-}
-
 /** The main clause of an AI summary: "…a ceasefire, signaling potential momentum." loses its closing comment. */
 export function mainClause(summary) {
   const text = String(summary ?? "");

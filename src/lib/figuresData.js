@@ -1,6 +1,7 @@
 import { unstable_cache } from "next/cache";
+import trades from "../data/trump-trades.json";
 import { ordersSince, truthInWeek } from "./feedData";
-import { daysLeft, latestApproval, orderFigures, TERM_START } from "./figures";
+import { daysLeft, orderFigures, TERM_START } from "./figures";
 import { addDays } from "./travel";
 
 const HOURLY = { revalidate: 3600 };
@@ -28,8 +29,6 @@ const register = unstable_cache(
   HOURLY,
 );
 
-const approval = unstable_cache(async () => latestApproval(await json("https://polling.votehub.com/averages/trump_approval/values")), ["approval"], HOURLY);
-
 // A source that is down costs its own figure, not the page.
 const optional = (promise) =>
   promise.catch((error) => {
@@ -38,10 +37,9 @@ const optional = (promise) =>
   });
 
 export async function loadFigures(today) {
-  const [rating, posts, orders] = await Promise.all([
-    optional(approval()),
+  const [posts, orders] = await Promise.all([
     optional(truthInWeek()),
     optional(Promise.all([register(), ordersSince(addDays(today, -60))]).then(([r, releases]) => orderFigures(r, releases, today))),
   ]);
-  return { rating, posts, orders, daysLeft: daysLeft(today) };
+  return { posts, orders, trades: { trump: trades.totals.trump, congress: trades.totals.congress }, daysLeft: daysLeft(today) };
 }
