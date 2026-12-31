@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { CsvDownload } from "@/components/CsvDownload";
 import { JobLines, SameMonth } from "@/components/JobGrowthCharts";
-import { ChartCard, DataTable, SectionHeading } from "@/kit";
+import { AboutData, ChartCard, DataTable } from "@/kit";
 import { articleLd, insightBySlug } from "@/lib/insights";
 import { calendarMonth, growth, lastMonth, monthName, PARTY, pct, perYear, rankAt, years } from "@/lib/jobGrowth";
 import { share } from "@/lib/share";
@@ -117,20 +117,17 @@ export default function JobGrowthPage() {
         />
       </div>
 
-      <section className="insight-notes">
-        <SectionHeading title="About the data" />
-        <ul>
-          <li>
-            Sources: <a className="dk-link" href="https://fred.stlouisfed.org/series/PAYEMS">total nonfarm jobs</a> from the Bureau of Labor Statistics, seasonally adjusted.
-          </li>
-          <li>The jobs series starts in 1939, so Truman is the first president it covers from the month he took office.</li>
-          <li>Growth is measured from the month each president took office. Starting a month earlier or later can swap presidents who are close together.</li>
-          <li>Presidents have limited control over jobs. Recessions, interest rates, Congress and the economy they inherit all matter.</li>
-          <li>Truman&apos;s first months include the end of the Second World War, and the 2020 drop in Trump&apos;s first term is the pandemic shutdowns.</li>
-          <li>The population grew faster in earlier decades. Per resident, Trump&apos;s second term ranks 8th of 13 after 21 months instead of 10th, counting presidents since Kennedy.</li>
-          <li>The last two months are preliminary. A yearly revision due in February 2027 is expected to lower the March 2026 count by about 79,000 jobs.</li>
-        </ul>
-      </section>
+      <AboutData>
+        <li>
+          Sources: <a className="dk-link" href="https://fred.stlouisfed.org/series/PAYEMS">total nonfarm jobs</a> from the Bureau of Labor Statistics, seasonally adjusted.
+        </li>
+        <li>The jobs series starts in 1939, so Truman is the first president it covers from the month he took office.</li>
+        <li>Growth is measured from the month each president took office. Starting a month earlier or later can swap presidents who are close together.</li>
+        <li>Presidents have limited control over jobs. Recessions, interest rates, Congress and the economy they inherit all matter.</li>
+        <li>Truman&apos;s first months include the end of the Second World War, and the 2020 drop in Trump&apos;s first term is the pandemic shutdowns.</li>
+        <li>The population grew faster in earlier decades. Per resident, Trump&apos;s second term ranks 8th of 13 after 21 months instead of 10th, counting presidents since Kennedy.</li>
+        <li>The last two months are preliminary. A yearly revision due in February 2027 is expected to lower the March 2026 count by about 79,000 jobs.</li>
+      </AboutData>
     </main>
   );
 }

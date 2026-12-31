@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { govDate } from "@/lib/feed";
 
 /** A front page section. The heading links to the page with everything on the subject. */
 export function TopicSection({ title, href, desc, className = "", children }) {
@@ -11,14 +12,15 @@ export function TopicSection({ title, href, desc, className = "", children }) {
   );
 }
 
-/** Three across: a linked title and one or two sentences. */
-export function TopicCards({ items }) {
+/** Insights as a news list: a linked title, a summary and the date. */
+export function InsightList({ insights }) {
   return (
-    <ul className="topic-cards">
-      {items.map((item) => (
-        <li key={item.href} className="topic-card">
-          <h3 className="topic-card__title"><Link href={item.href}>{item.title}</Link></h3>
-          <p className="topic-card__desc">{item.desc}</p>
+    <ul className="insight-list">
+      {insights.map((i) => (
+        <li key={i.slug}>
+          <h3 className="insight-list__title"><Link href={`/insights/${i.slug}`}>{i.title}</Link></h3>
+          <p className="insight-list__summary">{i.summary}</p>
+          <p className="insight-list__date">{govDate(i.published)}</p>
         </li>
       ))}
     </ul>

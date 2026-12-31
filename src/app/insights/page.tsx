@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { govDate } from "@/lib/feed";
 import { INSIGHTS } from "@/lib/insights";
 import { share } from "@/lib/share";
 
@@ -14,21 +15,22 @@ export const metadata: Metadata = {
   ...share({ url: URL, title: TITLE, description: DESCRIPTION, image: "insights" }),
 };
 
-// The index of insight pages, one card each, in the layout of the Congress Trading Monitor and Energy Price Monitor.
+// The index of insight pages, newest first, as on the other Kadoa dataset sites.
 export default function InsightsPage() {
   return (
     <main>
       <div className="title-block">
         <h1 className="dk-h1">Insights</h1>
-        <p className="lede">Analysis built on the President&apos;s public schedule, posts and financial disclosures. Each one has its own page to link to.</p>
+        <p className="lede">Presidents in office: jobs, executive orders, travel and trades.</p>
       </div>
-      <ul className="insight-cards">
+      <ul className="insight-list">
         {INSIGHTS.map((i) => (
-          <li key={i.slug} className="insight-card">
-            <h2 className="insight-card__title">
+          <li key={i.slug}>
+            <h2 className="insight-list__title">
               <Link href={`/insights/${i.slug}`}>{i.title}</Link>
             </h2>
-            <p className="insight-card__desc">{i.summary}</p>
+            <p className="insight-list__summary">{i.summary}</p>
+            <p className="insight-list__date">{govDate(i.published)}</p>
           </li>
         ))}
       </ul>

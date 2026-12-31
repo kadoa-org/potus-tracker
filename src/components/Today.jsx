@@ -9,7 +9,7 @@ import { eventTimeLabel, isUpcoming, splitDays } from "../lib/schedule";
 import { stepAt } from "../lib/whereabouts";
 import { ScheduleTimeline } from "./ScheduleTimeline.jsx";
 import { CATEGORY_LABEL } from "./Impact.jsx";
-import { SummaryFigures, TopicCards, TopicSection } from "./TopicCards.jsx";
+import { InsightList, SummaryFigures, TopicSection } from "./TopicCards.jsx";
 import { useEasternClock, WhereNow } from "./WhereNow.jsx";
 
 // A busy day has 15 or more entries; eight fill about the height of the five posts beside them.
@@ -128,7 +128,7 @@ export function Today({ initial }) {
       </TopicSection>
 
       <TopicSection title="Latest insights" href="/insights">
-        <TopicCards items={INSIGHTS.slice(0, 3).map((i) => ({ title: i.title, href: `/insights/${i.slug}`, desc: i.summary }))} />
+        <InsightList insights={INSIGHTS.slice(0, 3)} />
       </TopicSection>
     </main>
   );

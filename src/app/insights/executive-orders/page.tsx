@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { CsvDownload } from "@/components/CsvDownload";
 import { byPerson, monthLabel, OrdersByDay, OrdersByMonth, presidentLabel, RevokedByNext } from "@/components/ExecutiveOrderCharts";
 import { PresidentOrders } from "@/components/PresidentOrders";
-import { ChartCard, DataTable, SectionHeading } from "@/kit";
+import { AboutData, ChartCard, DataTable } from "@/kit";
 import { articleLd, insightBySlug } from "@/lib/insights";
 import { share } from "@/lib/share";
 import { ExecutiveOrderExplorer } from "@/components/ExecutiveOrderExplorer";
@@ -331,25 +331,22 @@ export default function ExecutiveOrdersPage() {
         </ChartCard>
       </div>
 
-      <section className="insight-notes">
-        <SectionHeading title="About the data" />
-        <ul>
-          <li>
-            Sources: the <a className="dk-link" href={REGISTER}>Federal Register</a> for every order since 1997, and the{" "}
-            <a className="dk-link" href={APP}>American Presidency Project</a> for every president since Washington.
-          </li>
-          <li>Orders are counted by the date they were signed, from inauguration day, each order number once.</li>
-          <li>The Register&apos;s online records start in 1994, so the term comparison starts with Clinton&apos;s second term.</li>
-          <li>Counts before 1900 are incomplete, as early orders were not numbered or kept centrally.</li>
-          <li>
-            Topics: one per order, assigned by a classifier (TypeSafe Jev) from the order&apos;s text. An order touching
-            several areas gets the one it mainly serves.
-          </li>
-          <li>Revocations are those the Federal Register records against each order; orders revoked by proclamation or memorandum are not counted.</li>
-          <li>A count is not a measure of impact: many orders amend earlier ones, and memoranda and proclamations are not counted.</li>
-          <li>Orders reach the Register a few days after signing, so the latest month is incomplete.</li>
-        </ul>
-      </section>
+      <AboutData>
+        <li>
+          Sources: the <a className="dk-link" href={REGISTER}>Federal Register</a> for every order since 1997, and the{" "}
+          <a className="dk-link" href={APP}>American Presidency Project</a> for every president since Washington.
+        </li>
+        <li>Orders are counted by the date they were signed, from inauguration day, each order number once.</li>
+        <li>The Register&apos;s online records start in 1994, so the term comparison starts with Clinton&apos;s second term.</li>
+        <li>Counts before 1900 are incomplete, as early orders were not numbered or kept centrally.</li>
+        <li>
+          Topics: one per order, assigned by a classifier (TypeSafe Jev) from the order&apos;s text. An order touching
+          several areas gets the one it mainly serves.
+        </li>
+        <li>Revocations are those the Federal Register records against each order; orders revoked by proclamation or memorandum are not counted.</li>
+        <li>A count is not a measure of impact: many orders amend earlier ones, and memoranda and proclamations are not counted.</li>
+        <li>Orders reach the Register a few days after signing, so the latest month is incomplete.</li>
+      </AboutData>
     </main>
   );
 }

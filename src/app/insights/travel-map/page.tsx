@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { CsvDownload } from "@/components/CsvDownload";
 import { TravelGlobeNow } from "@/components/TravelGlobeNow";
-import { ChartCard, DataTable, SectionHeading } from "@/kit";
+import { AboutData, ChartCard, DataTable } from "@/kit";
 import { articleLd, insightBySlug } from "@/lib/insights";
 import { share } from "@/lib/share";
 import { NightsGrid } from "@/components/NightsGrid";
@@ -174,20 +174,17 @@ export default async function TravelMapPage() {
       />
       </div>
 
-      <section className="insight-notes">
-        <SectionHeading title="About the data" />
-        <ul>
-          <li>
-            Places come from the President&apos;s public schedule, collected from Factbase and geocoded. A stop is named after the place he
-            spent the most time at, not the airport he landed at.
-          </li>
-          <li>A flight is a move of more than 80 km between two stops, by plane or helicopter. Lines join the stops, not actual flight paths.</li>
-          <li>
-            A night is where he was at 4am Eastern the next morning; if he was in the air, where he landed. Days with no events keep the place
-            before them. The map and the calendar cover the last 365 nights.
-          </li>
-        </ul>
-      </section>
+      <AboutData>
+        <li>
+          Places come from the President&apos;s public schedule, collected from Factbase and geocoded. A stop is named after the place he
+          spent the most time at, not the airport he landed at.
+        </li>
+        <li>A flight is a move of more than 80 km between two stops, by plane or helicopter. Lines join the stops, not actual flight paths.</li>
+        <li>
+          A night is where he was at 4am Eastern the next morning; if he was in the air, where he landed. Days with no events keep the place
+          before them. The map and the calendar cover the last 365 nights.
+        </li>
+      </AboutData>
     </main>
   );
 }

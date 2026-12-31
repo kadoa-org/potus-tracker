@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { CsvDownload } from "@/components/CsvDownload";
 import { GolfByDay, GolfCalendar } from "@/components/GolfCharts";
-import { ChartCard, DataTable, SectionHeading } from "@/kit";
+import { AboutData, ChartCard, DataTable } from "@/kit";
 import data from "@/data/presidents-golf.json";
 import { articleLd, insightBySlug } from "@/lib/insights";
 import { countAt, countText, KIND, termName } from "@/lib/presidentsGolf";
@@ -126,21 +126,18 @@ export default function PresidentsGolfPage() {
         />
       </div>
 
-      <section className="insight-notes">
-        <SectionHeading title="About the data" />
-        <ul>
-          <li>
-            Sources: Trump&apos;s <a className="dk-link" href="https://rollcall.com/factbase/trump/calendar/">public schedule</a> on Factba.se, the White House&apos;s{" "}
-            <a className="dk-link" href="https://www.govinfo.gov/app/collection/cpd">daily digests</a>, and press counts for Obama, most by Mark Knoller of CBS News.
-          </li>
-          <li>The White House rarely says whether Trump played, so some of his days may not have included a round. Both of his terms are counted by the same rules.</li>
-          <li>Most days without detail are stays at his club in Bedminster, New Jersey, where arrivals and departures were not logged.</li>
-          <li>No day-by-day list of Obama&apos;s rounds was available, so his line joins totals the press published, one round per day.</li>
-          <li>Biden&apos;s days are those in the digests, plus two from his public schedule.</li>
-          <li>Earlier presidents are left out because no dated count was found.</li>
-          <li>The portraits are official White House photos.</li>
-        </ul>
-      </section>
+      <AboutData>
+        <li>
+          Sources: Trump&apos;s <a className="dk-link" href="https://rollcall.com/factbase/trump/calendar/">public schedule</a> on Factba.se, the White House&apos;s{" "}
+          <a className="dk-link" href="https://www.govinfo.gov/app/collection/cpd">daily digests</a>, and press counts for Obama, most by Mark Knoller of CBS News.
+        </li>
+        <li>The White House rarely says whether Trump played, so some of his days may not have included a round. Both of his terms are counted by the same rules.</li>
+        <li>Most days without detail are stays at his club in Bedminster, New Jersey, where arrivals and departures were not logged.</li>
+        <li>No day-by-day list of Obama&apos;s rounds was available, so his line joins totals the press published, one round per day.</li>
+        <li>Biden&apos;s days are those in the digests, plus two from his public schedule.</li>
+        <li>Earlier presidents are left out because no dated count was found.</li>
+        <li>The portraits are official White House photos.</li>
+      </AboutData>
     </main>
   );
 }
