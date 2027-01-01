@@ -125,9 +125,6 @@ export default async function TabPage({
     })),
   };
 
-  // Single full-width column. The alert CTA lives in the header (AlertModal),
-  // not in the content flow, so there is no side-rail and nothing to reflow
-  // while data loads.
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />

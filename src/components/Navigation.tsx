@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { AlertModal } from "@/components/AlertModal";
 import { GitHubButton, NavBar, PhaseBanner, SiteHeader } from "@/kit";
 import { INSIGHTS } from "@/lib/insights";
 
@@ -45,12 +44,7 @@ export function Navigation() {
             by Kadoa
           </a>
         }
-        right={
-          <span style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <GitHubButton repo="kadoa-org/potus-tracker" />
-            <AlertModal />
-          </span>
-        }
+        right={<GitHubButton repo="kadoa-org/potus-tracker" />}
       />
       <NavBar
         LinkComponent={NavLink}
